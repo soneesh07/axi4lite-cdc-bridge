@@ -14,6 +14,7 @@ sim_blocks:
 	@mkdir -p $(BUILD)
 	iverilog -g2012 -o $(BUILD)/blocks.vvp rtl/sync_2ff.sv rtl/reset_sync.sv tb/common/tb_sync_blocks.sv
 	vvp $(BUILD)/blocks.vvp | tee $(BUILD)/blocks.log
+	@grep -q '^PASS' $(BUILD)/blocks.log && ! grep -q '^FAIL' $(BUILD)/blocks.log
 
 FIFO_RATIOS := 1:1:1515000 2:1:0 1:2:0 5:3:0 3:5:0 10:1:0 1:10:0 100:101:0
 FIFO_SRCS   := rtl/sync_2ff.sv rtl/reset_sync.sv rtl/async_fifo.sv
@@ -22,6 +23,7 @@ sim_fifo_directed:
 	@mkdir -p $(BUILD)
 	iverilog -g2012 -o $(BUILD)/fifo_dir.vvp $(FIFO_SRCS) tb/fifo/tb_async_fifo_directed.sv
 	vvp $(BUILD)/fifo_dir.vvp | tee $(BUILD)/fifo_directed.log
+	@grep -q '^PASS' $(BUILD)/fifo_directed.log && ! grep -q '^FAIL' $(BUILD)/fifo_directed.log
 
 sim_fifo_sweep:
 	@mkdir -p $(BUILD)
@@ -32,7 +34,7 @@ sim_fifo_sweep:
 	    -o $(BUILD)/fifo_$${fw}_$${fr}.vvp $(FIFO_SRCS) tb/fifo/tb_async_fifo.sv || exit 1; \
 	  vvp $(BUILD)/fifo_$${fw}_$${fr}.vvp | tee -a $(BUILD)/fifo_sweep.log | grep -E "^RESULT|FAIL"; \
 	done; \
-	if grep -q FAIL $(BUILD)/fifo_sweep.log; then echo "FIFO SWEEP FAILED"; exit 1; fi; \
+	if grep -q FAIL $(BUILD)/fifo_sweep.log || [ $$(grep -c "^PASS" $(BUILD)/fifo_sweep.log) -ne $(words $(FIFO_RATIOS)) ]; then echo "FIFO SWEEP FAILED"; exit 1; fi; \
 	echo "FIFO SWEEP PASSED ($(words $(FIFO_RATIOS)) ratios)"
 
 sim_fifo: sim_fifo_directed sim_fifo_sweep
