@@ -8,6 +8,7 @@ lint:
 	verilator --lint-only -Wall -Wno-DECLFILENAME rtl/sync_2ff.sv --top-module sync_2ff
 	verilator --lint-only -Wall -Wno-DECLFILENAME rtl/reset_sync.sv --top-module reset_sync
 	verilator --lint-only -Wall -Wno-DECLFILENAME rtl/sync_2ff.sv rtl/async_fifo.sv --top-module async_fifo
+	verilator --lint-only -Wall -Wno-DECLFILENAME rtl/axil_regfile_slave.sv --top-module axil_regfile_slave
 	@echo "lint OK"
 
 sim_blocks:
@@ -47,10 +48,18 @@ wave_fifo:
 	vvp $(BUILD)/fifo_wave.vvp | grep -E "^RESULT|PASS|FAIL"
 	cp $(BUILD)/tb_async_fifo.vcd docs/waves/async_fifo_5to3.vcd
 
-sim_slave sim_bridge:
+SLAVE_SRCS := rtl/axil_regfile_slave.sv tb/common/axil_checker.sv tb/axil/tb_axil_slave.sv
+
+sim_slave:
+	@mkdir -p $(BUILD)
+	iverilog -g2012 -o $(BUILD)/slave.vvp $(SLAVE_SRCS)
+	vvp $(BUILD)/slave.vvp | tee $(BUILD)/slave_directed.log
+	@grep -q '^PASS' $(BUILD)/slave_directed.log && ! grep -q '^FAIL' $(BUILD)/slave_directed.log
+
+sim_bridge:
 	@echo "$@: not implemented yet"
 
-sim_all: sim_blocks sim_fifo
+sim_all: sim_blocks sim_fifo sim_slave
 
 synth:
 	@echo "synth: not implemented yet"

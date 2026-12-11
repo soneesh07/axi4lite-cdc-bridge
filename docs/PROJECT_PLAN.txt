@@ -200,6 +200,7 @@ before moving on), and a commit message to use.
      0x18 W1C      write-1-to-clear register
      0x1C..0x3C    RW general registers
  - Writes to RO regs: OKAY but ignored, OR SLVERR (choose, document).
+   Chosen: SLVERR (see docs/register_map.md).
  - Access outside map: BRESP/RRESP = SLVERR (2'b10). Normal = OKAY (2'b00).
  - Accept AW and W in any order (AW first, W first, or same cycle).
  - Read returns data + RRESP on R channel.
@@ -348,7 +349,7 @@ before moving on), and a commit message to use.
  [x] Phase 0  setup, simulator decided
  [x] Phase 1  sync_2ff, reset_sync
  [x] Phase 2  async FIFO + self-checking TB, ratio sweep
- [ ] Phase 3  AXI4-Lite slave + register file
+ [x] Phase 3  AXI4-Lite slave + register file
  [ ] Phase 4  CDC bridge (5 channels)
  [ ] Phase 5  SV/UVM testbench, SVA, coverage
  [ ] Phase 6  bug-injection results

@@ -1,0 +1,13 @@
+test 1: reset values done
+test 2: write/read back done
+test 3: byte strobes done
+test 4: AW/W ordering done
+test 5: backpressure done
+test 6: read-only writes done
+test 7: bad address done
+test 8: W1C done
+test 9: COUNT done
+test 10: back-to-back done
+test 11: reset mid-transaction done
+PASS: tb_axil_slave (190 checks, 0 errors)
+tb/axil/tb_axil_slave.sv:203: $finish called at 5220000 (1ps)
