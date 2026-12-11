@@ -1,4 +1,6 @@
 // Reset synchronizer: asynchronous assert, synchronous de-assert (2-flop).
+`timescale 1ns/1ps
+
 module reset_sync (
   input  logic clk,
   input  logic arst_n,   // asynchronous active-low reset input

@@ -1,5 +1,7 @@
 // 2-flop synchronizer. Use ONLY for a single bit or a Gray-coded bus
 // (at most one bit changes per source cycle). Never for arbitrary multi-bit data.
+`timescale 1ns/1ps
+
 module sync_2ff #(
   parameter int WIDTH = 1
 ) (

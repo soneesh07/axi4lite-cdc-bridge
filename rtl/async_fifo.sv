@@ -15,6 +15,8 @@
 //    few cycles late after the opposite side moves, but never de-assert early
 //    (no overflow / underflow). winc while wfull and rinc while rempty are ignored.
 //  * Both resets must be applied together (see docs/cdc_notes.md).
+`timescale 1ns/1ps
+
 module async_fifo #(
   parameter int DATA_WIDTH = 8,
   parameter int ADDR_WIDTH = 3      // >= 2

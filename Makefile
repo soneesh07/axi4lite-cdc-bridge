@@ -9,6 +9,7 @@ lint:
 	verilator --lint-only -Wall -Wno-DECLFILENAME rtl/reset_sync.sv --top-module reset_sync
 	verilator --lint-only -Wall -Wno-DECLFILENAME rtl/sync_2ff.sv rtl/async_fifo.sv --top-module async_fifo
 	verilator --lint-only -Wall -Wno-DECLFILENAME rtl/axil_regfile_slave.sv --top-module axil_regfile_slave
+	verilator --lint-only -Wall -Wno-DECLFILENAME $(RTL_SRCS) --top-module axil_top
 	@echo "lint OK"
 
 sim_blocks:
@@ -56,10 +57,24 @@ sim_slave:
 	vvp $(BUILD)/slave.vvp | tee $(BUILD)/slave_directed.log
 	@grep -q '^PASS' $(BUILD)/slave_directed.log && ! grep -q '^FAIL' $(BUILD)/slave_directed.log
 
-sim_bridge:
-	@echo "$@: not implemented yet"
+# master period : slave period : slave phase (ps)
+BRIDGE_RATIOS := 10000:10000:2500 10000:20000:0 20000:10000:0 6000:10000:0 10000:6000:0 \
+                 10000:100000:0 100000:10000:0 10100:10000:0
+BRIDGE_SRCS   := $(RTL_SRCS) tb/common/axil_checker.sv tb/axil/tb_axil_bridge.sv
 
-sim_all: sim_blocks sim_fifo sim_slave
+sim_bridge:
+	@mkdir -p $(BUILD)
+	@: > $(BUILD)/bridge_sweep.log
+	@for r in $(BRIDGE_RATIOS); do \
+	  tm=$${r%%:*}; rest=$${r#*:}; ts=$${rest%%:*}; ph=$${rest#*:}; \
+	  iverilog -g2012 -Ptb_axil_bridge.TM_PS=$$tm -Ptb_axil_bridge.TS_PS=$$ts -Ptb_axil_bridge.PHASE_PS=$$ph \
+	    -o $(BUILD)/bridge_$${tm}_$${ts}.vvp $(BRIDGE_SRCS) || exit 1; \
+	  vvp $(BUILD)/bridge_$${tm}_$${ts}.vvp | tee -a $(BUILD)/bridge_sweep.log | grep -E "^RESULT|FAIL"; \
+	done; \
+	if grep -q FAIL $(BUILD)/bridge_sweep.log || [ $$(grep -c "^PASS" $(BUILD)/bridge_sweep.log) -ne $(words $(BRIDGE_RATIOS)) ]; then echo "BRIDGE SWEEP FAILED"; exit 1; fi; \
+	echo "BRIDGE SWEEP PASSED ($(words $(BRIDGE_RATIOS)) ratios)"
+
+sim_all: sim_blocks sim_fifo sim_slave sim_bridge
 
 synth:
 	@echo "synth: not implemented yet"

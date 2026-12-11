@@ -1,0 +1,16 @@
+RESULT Tm=10000ps Ts=10000ps | checks=201 errors=0 | read_latency=8 m_clk cycles | aw_stalls=91 ar_stalls=173
+PASS: tb_axil_bridge
+RESULT Tm=10000ps Ts=20000ps | checks=201 errors=0 | read_latency=12 m_clk cycles | aw_stalls=177 ar_stalls=301
+PASS: tb_axil_bridge
+RESULT Tm=20000ps Ts=10000ps | checks=201 errors=0 | read_latency=6 m_clk cycles | aw_stalls=48 ar_stalls=109
+PASS: tb_axil_bridge
+RESULT Tm=6000ps Ts=10000ps | checks=201 errors=0 | read_latency=12 m_clk cycles | aw_stalls=150 ar_stalls=259
+PASS: tb_axil_bridge
+RESULT Tm=10000ps Ts=6000ps | checks=201 errors=0 | read_latency=7 m_clk cycles | aw_stalls=57 ar_stalls=122
+PASS: tb_axil_bridge
+RESULT Tm=10000ps Ts=100000ps | checks=201 errors=0 | read_latency=48 m_clk cycles | aw_stalls=871 ar_stalls=1329
+PASS: tb_axil_bridge
+RESULT Tm=100000ps Ts=10000ps | checks=201 errors=0 | read_latency=4 m_clk cycles | aw_stalls=30 ar_stalls=75
+PASS: tb_axil_bridge
+RESULT Tm=10100ps Ts=10000ps | checks=201 errors=0 | read_latency=8 m_clk cycles | aw_stalls=91 ar_stalls=173
+PASS: tb_axil_bridge
