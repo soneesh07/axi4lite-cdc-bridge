@@ -81,3 +81,7 @@ synth:
 
 clean:
 	rm -rf $(BUILD) obj_dir
+
+# gather the UVM files for EDA Playground
+eda:
+	sh scripts/make_eda.sh
