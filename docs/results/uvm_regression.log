@@ -1,0 +1,27 @@
+UVM regression: Siemens Questa 2025.2 on EDA Playground, UVM 1.2, 2026-12-11
+clock periods are master:slave in ps; one default seed per test
+
+10000:10000 | PASS test_smoke | writes=1 reads=3 mismatches=0 | coverage = 43.74% | Errors: 0
+10000:10000 | PASS test_reg_rw | writes=64 reads=64 mismatches=0 | coverage = 86.39% | Errors: 0
+10000:10000 | PASS test_strobes | writes=32 reads=16 mismatches=0 | coverage = 66.12% | Errors: 0
+10000:10000 | PASS test_error_addr | writes=31 reads=58 mismatches=0 | coverage = 74.46% | Errors: 0
+10000:10000 | PASS test_back_to_back | writes=490 reads=510 mismatches=0 | coverage = 85.19% | Errors: 0
+10000:10000 | PASS test_backpressure | writes=261 reads=239 mismatches=0 | coverage = 85.19% | Errors: 0
+10000:10000 | PASS test_reset_midflight | writes=260 reads=303 mismatches=0 | coverage = 100.00% | Errors: 0
+10000:10000 | PASS test_random_long | writes=4729 reads=5271 mismatches=0 | coverage = 100.00% | Errors: 0
+10000:30000 | PASS test_smoke | writes=1 reads=3 mismatches=0 | coverage = 43.74% | Errors: 0
+10000:30000 | PASS test_reg_rw | writes=64 reads=64 mismatches=0 | coverage = 86.39% | Errors: 0
+10000:30000 | PASS test_strobes | writes=32 reads=16 mismatches=0 | coverage = 66.12% | Errors: 0
+10000:30000 | PASS test_error_addr | writes=31 reads=58 mismatches=0 | coverage = 74.46% | Errors: 0
+10000:30000 | PASS test_back_to_back | writes=490 reads=510 mismatches=0 | coverage = 85.19% | Errors: 0
+10000:30000 | PASS test_backpressure | writes=261 reads=239 mismatches=0 | coverage = 85.19% | Errors: 0
+10000:30000 | PASS test_reset_midflight | writes=260 reads=304 mismatches=0 | coverage = 100.00% | Errors: 0
+10000:30000 | PASS test_random_long | writes=4729 reads=5271 mismatches=0 | coverage = 100.00% | Errors: 0
+30000:10000 | PASS test_smoke | writes=1 reads=3 mismatches=0 | coverage = 43.74% | Errors: 0
+30000:10000 | PASS test_reg_rw | writes=64 reads=64 mismatches=0 | coverage = 86.39% | Errors: 0
+30000:10000 | PASS test_strobes | writes=32 reads=16 mismatches=0 | coverage = 66.12% | Errors: 0
+30000:10000 | PASS test_error_addr | writes=31 reads=58 mismatches=0 | coverage = 74.46% | Errors: 0
+30000:10000 | PASS test_back_to_back | writes=490 reads=510 mismatches=0 | coverage = 85.19% | Errors: 0
+30000:10000 | PASS test_backpressure | writes=261 reads=239 mismatches=0 | coverage = 85.19% | Errors: 0
+30000:10000 | PASS test_reset_midflight | writes=263 reads=308 mismatches=0 | coverage = 100.00% | Errors: 0
+30000:10000 | PASS test_random_long | writes=4729 reads=5271 mismatches=0 | coverage = 100.00% | Errors: 0

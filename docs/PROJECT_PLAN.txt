@@ -351,7 +351,7 @@ before moving on), and a commit message to use.
  [x] Phase 2  async FIFO + self-checking TB, ratio sweep
  [x] Phase 3  AXI4-Lite slave + register file
  [x] Phase 4  CDC bridge (5 channels)
- [ ] Phase 5  SV/UVM testbench, SVA, coverage
+ [x] Phase 5  SV/UVM testbench, SVA, coverage
  [ ] Phase 6  bug-injection results
  [ ] Phase 7  synthesis + CDC notes
  [ ] Phase 8  README, CI, v1.0 tag
