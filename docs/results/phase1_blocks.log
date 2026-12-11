@@ -1,0 +1,5 @@
+VCD info: dumpfile build/tb_sync_blocks.vcd opened for output.
+reset_sync: asserted immediately, released synchronously after 2 edges
+sync_2ff: 2-cycle latency verified
+PASS: tb_sync_blocks (0 errors)
+tb/common/tb_sync_blocks.sv:42: $finish called at 86 (1s)

@@ -1,22 +1,23 @@
 # AXI4-Lite CDC bridge - build flow (Icarus + Verilator + Yosys)
-RTL_SRCS := $(filter-out rtl/hello.sv,$(wildcard rtl/*.sv))
+RTL_SRCS := $(wildcard rtl/*.sv)
 BUILD    := build
 
-.PHONY: lint sim_hello sim_fifo sim_slave sim_bridge sim_all synth clean
+.PHONY: lint sim_blocks sim_fifo sim_slave sim_bridge sim_all synth clean
 
 lint:
-	verilator --lint-only -Wall -Wno-DECLFILENAME rtl/hello.sv --top-module hello
+	verilator --lint-only -Wall -Wno-DECLFILENAME rtl/sync_2ff.sv --top-module sync_2ff
+	verilator --lint-only -Wall -Wno-DECLFILENAME rtl/reset_sync.sv --top-module reset_sync
 	@echo "lint OK"
 
-sim_hello:
+sim_blocks:
 	@mkdir -p $(BUILD)
-	iverilog -g2012 -o $(BUILD)/hello.vvp rtl/hello.sv tb/hello_tb.sv
-	vvp $(BUILD)/hello.vvp
+	iverilog -g2012 -o $(BUILD)/blocks.vvp rtl/sync_2ff.sv rtl/reset_sync.sv tb/common/tb_sync_blocks.sv
+	vvp $(BUILD)/blocks.vvp | tee $(BUILD)/blocks.log
 
 sim_fifo sim_slave sim_bridge:
 	@echo "$@: not implemented yet"
 
-sim_all: sim_hello
+sim_all: sim_blocks
 
 synth:
 	@echo "synth: not implemented yet"
