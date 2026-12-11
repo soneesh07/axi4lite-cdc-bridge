@@ -1,0 +1,416 @@
+=====================================================================
+PROJECT PLAN: AXI4-Lite SLAVE + ASYNC-FIFO CDC BRIDGE
+Verified with a SystemVerilog constrained-random testbench (UVM-style / UVM)
+=====================================================================
+Owner: Dega Soneesh (IIT Kharagpur, B.Tech EE)
+Purpose: Replace the 8-bit ALU entry on the CV. This project goes ABOVE the
+5-stage RV32I pipeline (newest first), then UART, then Sync FIFO.
+Goal: maximize chance of being shortlisted for VLSI / RTL design / design
+verification roles.
+
+---------------------------------------------------------------------
+0. HOW TO USE THIS FILE IN A NEW CHAT
+---------------------------------------------------------------------
+Paste this whole file as the first message and say:
+  "Follow this plan. Start with Phase 1. Give me complete files, run
+   everything you can, and show real simulation output."
+Then go one phase at a time. After each phase: commit, tick the checklist,
+and tell the chat which phase is done.
+
+Working rules for the assistant (from my standing preferences):
+- Keep chat replies short; put the detail in the files/documents.
+- Continue to the next part without waiting for "continue"; if out of
+  room, stop at a finished part and say what is next.
+- Never skip or summarize sections to save length. Be honest about
+  anything not executed or uncertain.
+- Any simulation output shown in docs/README must be REAL output from
+  running the code, never hand-written.
+- Git history: NO Co-Authored-By lines, NO session-link trailers, no
+  Claude/Anthropic names in commits or PRs.
+
+---------------------------------------------------------------------
+1. PROJECT SUMMARY
+---------------------------------------------------------------------
+Build an AXI4-Lite interface that crosses two independent clock domains:
+
+  [AXI4-Lite Master BFM]            [AXI4-Lite Slave + Register File]
+     clock: aclk_m                       clock: aclk_s
+          |                                   ^
+          |   AW  --> async FIFO -->          |
+          |   W   --> async FIFO -->          |
+          +-->  AR  --> async FIFO --> (bridge) -->+
+          |   B   <-- async FIFO <--          |
+          +<--  R   <-- async FIFO <--          |
+
+Each of the 5 AXI4-Lite channels gets its own parameterized async FIFO
+(Gray-coded pointers, 2-flop synchronizers, reset synchronizers).
+The master-domain and slave-domain clocks are asynchronous and the
+testbench sweeps many clock ratios.
+
+Deliverables:
+ 1. Synthesizable Verilog/SystemVerilog RTL (async FIFO, reset sync,
+    CDC bridge, AXI4-Lite slave, register file).
+ 2. AXI4-Lite master BFM (verification component, not synthesizable).
+ 3. Self-checking SystemVerilog testbench: driver, monitor, scoreboard,
+    constrained-random sequences, SVA protocol checks, functional coverage.
+ 4. Yosys synthesis result + a short CDC/timing note.
+ 5. GitHub repo with README, block diagram, real waveforms, and CI.
+
+---------------------------------------------------------------------
+2. TOOLS (DECIDE FIRST)
+---------------------------------------------------------------------
+Icarus Verilog runs the RTL but NOT SV classes/UVM. Pick a path:
+
+ PATH A (preferred): Questa (free Intel/Altera Starter edition) or
+   Xcelium/VCS if the institute provides it -> real UVM 1.2 possible.
+   EDA Playground (browser) also runs UVM for small/medium benches.
+ PATH B (fallback, free, local): Verilator (recent version, supports many
+   SV features incl. classes in newer releases) or Icarus for RTL +
+   a class-free SV testbench. Then call it "SystemVerilog
+   constrained-random testbench", NOT "UVM".
+ NAMING HONESTY: Say "UVM" on the CV ONLY if the UVM library is really
+   used. Otherwise say "UVM-style (class-based) testbench". Interviewers
+   probe this.
+
+Other tools: GTKWave or Questa waveform viewer, Yosys (synthesis),
+GitHub Actions (CI), Python/MATLAB (optional golden-model checks),
+LaTeX or Markdown for docs.
+
+Simulator choice: PATH B - Icarus Verilog 12.0 (sims) + Verilator 5.020 (lint) + Yosys 0.33 (synth). Testbench called "SystemVerilog constrained-random", not UVM.
+
+---------------------------------------------------------------------
+3. REPOSITORY STRUCTURE
+---------------------------------------------------------------------
+axi4lite-cdc-bridge/
+  README.md
+  Makefile                 (targets: lint, sim_fifo, sim_slave, sim_bridge,
+                            sim_all, synth, clean)
+  rtl/
+    reset_sync.sv          async-assert / sync-deassert reset synchronizer
+    sync_2ff.sv            2-flop synchronizer (parameter WIDTH)
+    async_fifo.sv          Gray-pointer async FIFO (parameterized)
+    axil_regfile_slave.sv  AXI4-Lite slave + register file (slave domain)
+    axil_cdc_bridge.sv     5 async FIFOs, master-side + slave-side ports
+    axil_top.sv            top: bridge + slave (+ optional pass-through)
+  tb/
+    common/
+      axil_if.sv           SV interface + clocking blocks
+      axil_pkg.sv          transactions, enums, constants
+    fifo/
+      tb_async_fifo.sv     standalone FIFO testbench (self-checking)
+    axil/
+      axil_txn.sv          transaction class (rand fields + constraints)
+      axil_gen.sv          generator / sequences
+      axil_driver.sv       master driver (with random delays)
+      axil_monitor.sv      passive monitor
+      axil_scoreboard.sv   reference register model + compare
+      axil_coverage.sv     covergroups
+      axil_assertions.sv   SVA protocol checker (bound to interface)
+      axil_env.sv          environment
+      tests/               directed + random tests
+      tb_top.sv            clock/reset gen, DUT, env start
+  docs/
+    architecture.png       block diagram
+    cdc_notes.md           CDC analysis, MTBF reasoning, flag logic
+    verification_plan.md   feature -> test -> coverage mapping
+    waves/                 real waveform screenshots
+    results/               real logs, coverage report, synth report
+  scripts/
+    run_all.sh
+  .github/workflows/ci.yml lint + RTL sims (and Verilator build)
+
+---------------------------------------------------------------------
+4. PHASED PLAN (do strictly in order)
+---------------------------------------------------------------------
+Each phase lists: what to build, how, exit criteria (must all pass
+before moving on), and a commit message to use.
+
+=== PHASE 0: Setup (0.5 day) ===
+ - Create repo, folder structure, Makefile skeleton, .gitignore.
+ - Confirm simulator path (Section 2) and that a hello-world SV
+   testbench compiles and runs with it.
+ - Add lint step (Verilator --lint-only -Wall).
+ Exit: `make lint` and a trivial `make sim_all` run.
+ Commit: "Initial repo structure and tool setup"
+
+=== PHASE 1: Building blocks (1-2 days) ===
+ 1a. sync_2ff.sv
+   - Parameter WIDTH. Two back-to-back flops in the destination clock.
+   - Comment: only for single bit or Gray-coded (1-bit-change) buses.
+ 1b. reset_sync.sv
+   - Async assert, synchronous deassert (2-flop). One per clock domain
+     per async reset input.
+ Exit: tiny testbench showing reset asserts immediately and releases
+       only on a clock edge.
+ Commit: "Add 2-flop synchronizer and reset synchronizer"
+
+=== PHASE 2: Asynchronous FIFO (3-4 days) ===
+ Design (standard published approach: Cummings, "Simulation and Synthesis
+ Techniques for Asynchronous FIFO Design" SNUG 2002 - cite it in README):
+ - Parameters: DATA_WIDTH, ADDR_WIDTH (depth = 2**ADDR_WIDTH).
+   Power-of-2 depth is required for Gray-code pointer wrap; document why.
+ - Dual-clock memory array: write port in wclk, read port in rclk.
+ - Pointers are ADDR_WIDTH+1 bits (extra MSB distinguishes full/empty).
+ - Binary write pointer -> Gray -> registered -> synchronized into rclk
+   domain through sync_2ff. Same for read pointer into wclk.
+ - Empty (rclk domain): rgray_next == synchronized wgray.
+ - Full (wclk domain): wgray_next == {~rq2_wgray[MSB:MSB-1],
+   rq2_wgray[MSB-2:0]}  (top two bits inverted).
+ - Register the full/empty flags so they glitch-free and conservative:
+   full may assert late-clear, empty may assert late-clear, but never
+   a false "not full"/"not empty" (no overflow/underflow).
+ - Ports: wclk, wrst_n, winc, wdata, wfull, (optional awfull);
+          rclk, rrst_n, rinc, rdata, rempty, (optional arempty).
+ - Choose read-data behavior: registered output (rdata valid the cycle
+   after rinc) OR first-word-fall-through. Document the choice. The AXI
+   bridge is easier with FWFT (valid = !rempty).
+ - Optional extras: almost_full/almost_empty, overflow/underflow sticky
+   error flags.
+ Testbench (tb/fifo/tb_async_fifo.sv, self-checking):
+ - Reference queue (SV queue) as golden model; compare every read.
+ - Scenarios: fill to full and check wfull, drain to empty and check
+   rempty, simultaneous read/write, write-when-full ignored/flagged,
+   read-when-empty ignored/flagged, pointer wrap-around many times,
+   reset mid-operation, randomized write/read rates.
+ - Clock ratios to sweep (wclk : rclk): 1:1 with phase offset, 2:1, 1:2,
+   5:3, 3:5, 10:1, 1:10, and a slight-drift ratio (e.g. 100 vs 101 MHz).
+ - Check Gray pointer changes by at most 1 bit per cycle (assertion).
+ - Report: total words written/read, mismatches (must be 0), coverage of
+   full/empty/wrap events.
+ Exit: all ratios pass with 0 mismatches over >= 100,000 words each;
+       lint clean; waveforms saved to docs/waves/.
+ Commit: "Add parameterized async FIFO with Gray pointers and testbench"
+
+=== PHASE 3: AXI4-Lite slave + register file (2-3 days) ===
+ Single clock domain first (aclk_s). Learn/handshake rules:
+ - 5 channels: AW, W, B (write), AR, R (read). Each has VALID/READY.
+ - A transfer happens when VALID && READY on a clock edge.
+ - Rules: VALID must not depend on READY (source can't wait for ready
+   before asserting valid); once VALID is asserted it must stay until
+   READY; payload stable while VALID && !READY.
+ Slave behavior:
+ - 32-bit data, 32-bit (or smaller) address, WSTRB byte strobes honored.
+ - Register map (example, edit as needed), 16 x 32-bit registers:
+     0x00 CTRL     RW
+     0x04 STATUS   RO (e.g. fifo/level or fixed bits)
+     0x08 DATA     RW
+     0x0C SCRATCH  RW
+     0x10 ID       RO constant
+     0x14 COUNT    RO (increments on each write, shows traffic)
+     0x18 W1C      write-1-to-clear register
+     0x1C..0x3C    RW general registers
+ - Writes to RO regs: OKAY but ignored, OR SLVERR (choose, document).
+ - Access outside map: BRESP/RRESP = SLVERR (2'b10). Normal = OKAY (2'b00).
+ - Accept AW and W in any order (AW first, W first, or same cycle).
+ - Read returns data + RRESP on R channel.
+ Testbench: simple directed tests first (write/read back, strobes,
+ bad address, back-to-back, AW/W ordering, backpressure on B and R).
+ Exit: directed tests pass; protocol assertions (Phase 5 subset) clean.
+ Commit: "Add AXI4-Lite slave with register file and directed tests"
+
+=== PHASE 4: CDC bridge (2-3 days) ===
+ axil_cdc_bridge.sv sits between master domain and slave domain:
+ - AW FIFO : master -> slave, width = ADDR_WIDTH_AXI + 3 (PROT).
+ - W  FIFO : master -> slave, width = 32 (WDATA) + 4 (WSTRB).
+ - AR FIFO : master -> slave, width = ADDR_WIDTH_AXI + 3 (PROT).
+ - B  FIFO : slave -> master, width = 2 (BRESP).
+ - R  FIFO : slave -> master, width = 32 (RDATA) + 2 (RRESP).
+ Handshake mapping:
+ - Source side (writes into FIFO): xREADY = !wfull; winc = xVALID && xREADY.
+ - Sink side (reads from FIFO, FWFT): xVALID = !rempty; rinc = xVALID && xREADY.
+ - Each domain gets its own reset synchronizer; assert reset to both
+   domains consistently (document reset sequencing).
+ - FIFO depth parameter (e.g. 4 or 8 entries) per channel.
+ Important design points to document in docs/cdc_notes.md:
+ - Why multi-bit buses are never synchronized directly; only the Gray
+   pointers cross, data stays in the dual-port memory.
+ - Why flag logic is conservative.
+ - Throughput/latency cost of the 2-flop synchronizer (a few cycles).
+ - Ordering guarantee: each channel is independently ordered.
+ Exit: master BFM -> bridge -> slave works end-to-end in simulation for
+ at least 3 clock-ratio settings with directed tests.
+ Commit: "Add AXI4-Lite CDC bridge with per-channel async FIFOs"
+
+=== PHASE 5: Verification environment (5-7 days) - the CV differentiator ===
+ 5a. Interface and package
+   - axil_if with clocking blocks (master driver, monitor), modports.
+ 5b. Transaction class
+   - Fields: rand bit [1:0] kind (WRITE/READ), rand addr, rand data,
+     rand strb, resp (observed), delays (rand AW/W/B/AR/R gaps).
+   - Constraints: addr aligned; mostly valid addresses, ~10% invalid;
+     strobe distributions; back-to-back vs spaced traffic.
+ 5c. Driver: drives AW/W/AR with randomized valid delays, and randomized
+   BREADY/RREADY delays (backpressure). Must obey AXI rules.
+ 5d. Monitor: samples all 5 channels, rebuilds transactions,
+   sends to scoreboard and coverage.
+ 5e. Scoreboard: reference model of the register file (shadow regs,
+   strobes, RO/W1C behavior, error responses). Compare every read data
+   and every response. Count matches/mismatches.
+ 5f. Generator/sequences: directed, random, burst-of-N, read-after-write
+   same address, write-all-then-read-all, error-address sweep.
+ 5g. SVA assertions (axil_assertions.sv, bind to interface):
+   - AWVALID/WVALID/ARVALID stay high until the matching READY.
+   - Payload (addr/data/strb) stable while VALID && !READY.
+   - BVALID only after both AW and W accepted; RVALID only after AR.
+   - BRESP/RRESP never X; valid responses only 00 or 10 here.
+   - Reset: all VALIDs low during/after reset.
+   - FIFO checks (in FIFO bench): no write when full, no read when empty,
+     Gray pointer <= 1 bit change/cycle, data order preserved.
+   Keep assertion count honest; report the true number on the CV.
+ 5h. Functional coverage (covergroups):
+   - Transaction kind x address bin (each register, invalid region).
+   - Strobe patterns (all 4 bytes, single byte, none, random).
+   - Response (OKAY/SLVERR) x kind.
+   - AW-before-W / W-before-AW / same-cycle ordering.
+   - Back-to-back vs gap sizes; backpressure on B and R.
+   - Cross: kind x address x response.
+   - CDC cross: clock ratio bins x traffic type.
+   Target >= 95% functional coverage; show a coverage report. If using a
+   free tool without coverage, state which metrics were collected.
+ 5i. Tests (run each for several clock ratios and seeds):
+   - test_smoke, test_reg_rw, test_strobes, test_error_addr,
+     test_back_to_back, test_backpressure, test_random_long (>= 10k txns),
+     test_reset_midflight, test_ratio_sweep.
+ 5j. Clock/reset generator in tb_top:
+   - Parameterizable periods and phase offset; ratios to sweep:
+     1:1 (phase shifted), 2:1, 1:2, 5:3, 3:5, 10:1, 1:10, near-equal drift.
+   - Reset asserted asynchronously, deasserted at random time.
+ UVM option (PATH A): same structure mapped to uvm_sequence_item,
+   uvm_sequencer, uvm_driver, uvm_monitor, uvm_agent, uvm_scoreboard,
+   uvm_env, uvm_test, with factory registration, config_db for the
+   virtual interface, and uvm_subscriber for coverage.
+ Exit: all tests pass across all clock ratios and several seeds with
+ 0 scoreboard mismatches, 0 assertion failures; coverage target met;
+ real logs + coverage report saved to docs/results/.
+ Commit: "Add constrained-random SV verification environment with SVA and coverage"
+
+=== PHASE 6: Bug-injection check (1 day) ===
+ Prove the testbench catches bugs (strong interview story):
+ - Inject deliberate bugs one at a time (copy of RTL), e.g.:
+   * full flag not inverting top two bits
+   * binary pointer synchronized instead of Gray
+   * single-flop synchronizer (document: simulation won't show
+     metastability, so state this limit honestly)
+   * WSTRB ignored, wrong SLVERR condition, B response before W accepted
+ - For each: show which test/assertion/scoreboard check fails.
+ - Record in docs/verification_plan.md as a "mutation" table.
+ Exit: every injected functional bug is caught.
+ Commit: "Add bug-injection results demonstrating testbench effectiveness"
+
+=== PHASE 7: Synthesis and CDC/timing note (1-2 days) ===
+ - Run Yosys: synth to generic gates (and, if possible, a standard-cell
+   or FPGA target). Record cell counts per module (real output).
+ - Keep synchronizer flops identifiable (names like sync_ff1/sync_ff2);
+   note that real flows apply set_max_delay / false-path-with-skew
+   constraints and ASYNC_REG attributes on FPGAs.
+ - Write docs/cdc_notes.md: crossings table (signal, source clock, dest
+   clock, method), why safe, what a CDC tool (Questa CDC / SpyGlass) would
+   check, MTBF formula explanation (do not invent numeric MTBF).
+ - Optional: if an FPGA toolchain (Vivado/Quartus) is available, report
+   Fmax and utilization (real numbers only).
+ Exit: synthesis completes without latches/errors; report saved.
+ Commit: "Add synthesis results and CDC analysis notes"
+
+=== PHASE 8: Documentation, CI, polish (1-2 days) ===
+ - README.md: one-paragraph summary, block diagram, feature list, register
+   map, how to run (exact commands), results table (real numbers),
+   waveform screenshots (write, read, error, CDC at different ratios),
+   verification plan summary, known limitations, references.
+ - CI: GitHub Actions running lint + RTL/FIFO sims on Icarus/Verilator.
+   (Questa/UVM runs can't be in free CI; say so in README and attach logs.)
+ - Tag release v1.0.
+ Commit: "Add README, docs and CI"
+
+ Optional extensions after v1.0 (only if time):
+ - Connect it to the RV32I CPU as a memory-mapped peripheral bus (mini
+   SoC story).
+ - Add an AXI DMA engine as a second master (arbitration).
+ - Add AXI4-Lite interconnect with 1 master -> N slaves address decode.
+ - Add APB bridge.
+
+---------------------------------------------------------------------
+5. TIMELINE (rough, ~3 weeks at ~2-3 hours/day)
+---------------------------------------------------------------------
+ Phase 0      0.5 day
+ Phase 1      1-2 days
+ Phase 2      3-4 days
+ Phase 3      2-3 days
+ Phase 4      2-3 days
+ Phase 5      5-7 days
+ Phase 6      1 day
+ Phase 7      1-2 days
+ Phase 8      1-2 days
+ Total        ~16-24 days. Do not rush Phase 5; it is what recruiters value.
+
+---------------------------------------------------------------------
+6. PROGRESS CHECKLIST
+---------------------------------------------------------------------
+ [x] Phase 0  setup, simulator decided
+ [x] Phase 1  sync_2ff, reset_sync
+ [x] Phase 2  async FIFO + self-checking TB, ratio sweep
+ [ ] Phase 3  AXI4-Lite slave + register file
+ [ ] Phase 4  CDC bridge (5 channels)
+ [ ] Phase 5  SV/UVM testbench, SVA, coverage
+ [ ] Phase 6  bug-injection results
+ [ ] Phase 7  synthesis + CDC notes
+ [ ] Phase 8  README, CI, v1.0 tag
+
+---------------------------------------------------------------------
+7. RESUME ENTRY TEMPLATE (fill ONLY with measured numbers)
+---------------------------------------------------------------------
+AXI4-Lite Slave with Async-FIFO CDC Bridge | GitHub
+Self Project | <Month Year> - <Month Year>
+ - Designed a parameterized asynchronous FIFO (Gray-coded pointers, 2-flop
+   synchronizers, reset synchronizers) and used five of them to bridge
+   AXI4-Lite channels between two asynchronous clock domains.
+ - Built a <constrained-random SystemVerilog / UVM> testbench with driver,
+   monitor, scoreboard, <N> SVA assertions and functional coverage,
+   reaching <X>% coverage across <N> clock ratios with 0 mismatches over
+   <N> transactions.
+ - Validated testbench quality by injecting <N> RTL bugs, all detected;
+   synthesized with Yosys (<N> cells).
+ Technologies / Tools Used : SystemVerilog, Verilog HDL, <Questa/Verilator/
+ Icarus>, SVA, Yosys, GTKWave, GitHub Actions
+
+Skills section additions (only what was truly used):
+ SystemVerilog, SVA, constrained-random verification, functional coverage,
+ UVM (only if the library was used), AXI4-Lite, Clock Domain Crossing.
+
+CV ORDER: this project first (newest), then 5-stage RV32I pipeline,
+UART, Sync FIFO. Remove the ALU.
+
+---------------------------------------------------------------------
+8. INTERVIEW PREP (be able to answer all of these)
+---------------------------------------------------------------------
+ - Why Gray code for pointers? Why do binary pointers fail across clocks?
+ - Why 2 flops? What is metastability, MTBF, when use 3 flops?
+ - Why can't you synchronize a multi-bit data bus bit-by-bit?
+ - How are full and empty generated, in which domain, why conservative?
+ - Why must FIFO depth be a power of 2 for this Gray scheme?
+ - Why one extra pointer bit?
+ - How does reset behave across two domains? Why async assert, sync
+   deassert?
+ - AXI handshake rules: VALID/READY dependencies, what can deadlock?
+ - Why are AW and W independent in AXI? What if W arrives before AW?
+ - What does SLVERR mean? When does the slave return it?
+ - What is the difference between a directed test and constrained-random?
+ - What does the scoreboard model? What do your coverage bins show?
+ - What bugs did you inject, and what caught each?
+ - What did simulation NOT prove (metastability, timing)? How would a CDC
+   tool or STA cover that?
+ - Throughput/latency of the bridge, and how to improve it.
+
+---------------------------------------------------------------------
+9. HONESTY / QUALITY RULES
+---------------------------------------------------------------------
+ - Every number on the CV and README comes from a real run.
+ - Do not claim UVM unless the UVM library is used.
+ - Do not claim CDC sign-off, MTBF values, or FPGA results unless
+   actually produced.
+ - State limitations (e.g. no burst/ID support because AXI4-Lite; no
+   metastability modelling in RTL simulation).
+ - Cite the Cummings async FIFO paper and the ARM AXI spec as references.
+ - Keep git history clean (see working rules at top).
+=====================================================================
+END OF PLAN
+=====================================================================

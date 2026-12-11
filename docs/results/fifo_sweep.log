@@ -1,0 +1,24 @@
+RESULT 1:1 phase=1515000 depth=8 | written=100000 read=100000 mismatches=0 errors=0 | wraps=12500 full_ev=25206 empty_ev=25307 ign_w=232698 ign_r=237303 rw_overlap=44773 gray_viol=0
+PASS: tb_async_fifo 1:1
+tb/fifo/tb_async_fifo.sv:132: $finish called at 3510233790000 (1ps)
+RESULT 2:1 phase=0 depth=8 | written=100000 read=100000 mismatches=0 errors=0 | wraps=12500 full_ev=67467 empty_ev=19808 ign_w=540876 ign_r=103764 rw_overlap=46021 gray_viol=0
+PASS: tb_async_fifo 2:1
+tb/fifo/tb_async_fifo.sv:132: $finish called at 2711875755000 (1ps)
+RESULT 1:2 phase=0 depth=8 | written=100000 read=100000 mismatches=0 errors=0 | wraps=12500 full_ev=19536 empty_ev=67471 ign_w=103243 ign_r=540568 rw_overlap=7200 gray_viol=0
+PASS: tb_async_fifo 1:2
+tb/fifo/tb_async_fifo.sv:132: $finish called at 2707786770000 (1ps)
+RESULT 5:3 phase=0 depth=8 | written=100000 read=100000 mismatches=0 errors=0 | wraps=12500 full_ev=53426 empty_ev=20929 ign_w=436851 ign_r=130831 rw_overlap=33098 gray_viol=0
+PASS: tb_async_fifo 5:3
+tb/fifo/tb_async_fifo.sv:132: $finish called at 956937630000 (1ps)
+RESULT 3:5 phase=0 depth=8 | written=100000 read=100000 mismatches=0 errors=0 | wraps=12500 full_ev=20931 empty_ev=53391 ign_w=128681 ign_r=437499 rw_overlap=41912 gray_viol=0
+PASS: tb_async_fifo 3:5
+tb/fifo/tb_async_fifo.sv:132: $finish called at 953394550000 (1ps)
+RESULT 10:1 phase=0 depth=8 | written=100000 read=100000 mismatches=0 errors=0 | wraps=12500 full_ev=78975 empty_ev=1704 ign_w=3027279 ign_r=2548 rw_overlap=59877 gray_viol=0
+PASS: tb_async_fifo 10:1
+tb/fifo/tb_async_fifo.sv:132: $finish called at 2113501659000 (1ps)
+RESULT 1:10 phase=0 depth=8 | written=100000 read=100000 mismatches=0 errors=0 | wraps=12500 full_ev=1716 empty_ev=79176 ign_w=2702 ign_r=3020929 rw_overlap=2207 gray_viol=0
+PASS: tb_async_fifo 1:10
+tb/fifo/tb_async_fifo.sv:132: $finish called at 2110252590000 (1ps)
+RESULT 100:101 phase=0 depth=8 | written=100000 read=100000 mismatches=0 errors=0 | wraps=12500 full_ev=24928 empty_ev=25878 ign_w=232103 ign_r=239328 rw_overlap=44285 gray_viol=0
+PASS: tb_async_fifo 100:101
+tb/fifo/tb_async_fifo.sv:132: $finish called at 35005620300 (1ps)

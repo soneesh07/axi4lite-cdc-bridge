@@ -1,0 +1,5 @@
+fill: accepted 8 words (DEPTH=8), wfull=1
+drain: 8 words in order, read-when-empty ignored
+reset mid-operation: flags cleared immediately, no stale data
+PASS: tb_async_fifo_directed (0 errors)
+tb/fifo/tb_async_fifo_directed.sv:86: $finish called at 1687000 (1ps)

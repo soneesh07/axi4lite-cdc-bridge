@@ -1,6 +1,7 @@
 build/
 obj_dir/
 *.vcd
+!docs/waves/*.vcd
 *.fst
 *.vvp
 *.log

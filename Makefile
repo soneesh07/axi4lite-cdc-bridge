@@ -2,11 +2,12 @@
 RTL_SRCS := $(wildcard rtl/*.sv)
 BUILD    := build
 
-.PHONY: lint sim_blocks sim_fifo sim_slave sim_bridge sim_all synth clean
+.PHONY: lint sim_blocks sim_fifo sim_fifo_directed sim_fifo_sweep wave_fifo sim_slave sim_bridge sim_all synth clean
 
 lint:
 	verilator --lint-only -Wall -Wno-DECLFILENAME rtl/sync_2ff.sv --top-module sync_2ff
 	verilator --lint-only -Wall -Wno-DECLFILENAME rtl/reset_sync.sv --top-module reset_sync
+	verilator --lint-only -Wall -Wno-DECLFILENAME rtl/sync_2ff.sv rtl/async_fifo.sv --top-module async_fifo
 	@echo "lint OK"
 
 sim_blocks:
@@ -14,10 +15,40 @@ sim_blocks:
 	iverilog -g2012 -o $(BUILD)/blocks.vvp rtl/sync_2ff.sv rtl/reset_sync.sv tb/common/tb_sync_blocks.sv
 	vvp $(BUILD)/blocks.vvp | tee $(BUILD)/blocks.log
 
-sim_fifo sim_slave sim_bridge:
+FIFO_RATIOS := 1:1:1515000 2:1:0 1:2:0 5:3:0 3:5:0 10:1:0 1:10:0 100:101:0
+FIFO_SRCS   := rtl/sync_2ff.sv rtl/reset_sync.sv rtl/async_fifo.sv
+
+sim_fifo_directed:
+	@mkdir -p $(BUILD)
+	iverilog -g2012 -o $(BUILD)/fifo_dir.vvp $(FIFO_SRCS) tb/fifo/tb_async_fifo_directed.sv
+	vvp $(BUILD)/fifo_dir.vvp | tee $(BUILD)/fifo_directed.log
+
+sim_fifo_sweep:
+	@mkdir -p $(BUILD)
+	@: > $(BUILD)/fifo_sweep.log
+	@for r in $(FIFO_RATIOS); do \
+	  fw=$${r%%:*}; rest=$${r#*:}; fr=$${rest%%:*}; ph=$${rest#*:}; \
+	  iverilog -g2012 -Ptb_async_fifo.FW=$$fw -Ptb_async_fifo.FR=$$fr -Ptb_async_fifo.PHASE_PS=$$ph \
+	    -o $(BUILD)/fifo_$${fw}_$${fr}.vvp $(FIFO_SRCS) tb/fifo/tb_async_fifo.sv || exit 1; \
+	  vvp $(BUILD)/fifo_$${fw}_$${fr}.vvp | tee -a $(BUILD)/fifo_sweep.log | grep -E "^RESULT|FAIL"; \
+	done; \
+	if grep -q FAIL $(BUILD)/fifo_sweep.log; then echo "FIFO SWEEP FAILED"; exit 1; fi; \
+	echo "FIFO SWEEP PASSED ($(words $(FIFO_RATIOS)) ratios)"
+
+sim_fifo: sim_fifo_directed sim_fifo_sweep
+
+# short run that dumps a VCD for waveform viewing
+wave_fifo:
+	@mkdir -p $(BUILD) docs/waves
+	iverilog -g2012 -Ptb_async_fifo.FW=5 -Ptb_async_fifo.FR=3 -Ptb_async_fifo.NWORDS=300 -Ptb_async_fifo.DUMP=1 \
+	  -o $(BUILD)/fifo_wave.vvp $(FIFO_SRCS) tb/fifo/tb_async_fifo.sv
+	vvp $(BUILD)/fifo_wave.vvp | grep -E "^RESULT|PASS|FAIL"
+	cp $(BUILD)/tb_async_fifo.vcd docs/waves/async_fifo_5to3.vcd
+
+sim_slave sim_bridge:
 	@echo "$@: not implemented yet"
 
-sim_all: sim_blocks
+sim_all: sim_blocks sim_fifo
 
 synth:
 	@echo "synth: not implemented yet"
