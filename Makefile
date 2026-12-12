@@ -2,7 +2,7 @@
 RTL_SRCS := $(wildcard rtl/*.sv)
 BUILD    := build
 
-.PHONY: lint sim_blocks sim_fifo sim_fifo_directed sim_fifo_sweep wave_fifo sim_slave sim_bridge sim_all synth gate_sim eda mutants_icarus clean
+.PHONY: lint sim_blocks sim_fifo sim_fifo_directed sim_fifo_sweep wave_fifo sim_slave sim_bridge sim_all synth gate_sim waves eda mutants_icarus clean
 
 lint:
 	verilator --lint-only -Wall -Wno-DECLFILENAME rtl/sync_2ff.sv --top-module sync_2ff
@@ -94,3 +94,7 @@ eda:
 # run the fast tests against every injected bug
 mutants_icarus:
 	sh scripts/mutant_icarus.sh all
+
+# render the README waveform figures (needs matplotlib)
+waves:
+	sh scripts/make_waves.sh

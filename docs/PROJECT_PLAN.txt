@@ -354,7 +354,7 @@ before moving on), and a commit message to use.
  [x] Phase 5  SV/UVM testbench, SVA, coverage
  [x] Phase 6  bug-injection results
  [x] Phase 7  synthesis + CDC notes
- [ ] Phase 8  README, CI, v1.0 tag
+ [x] Phase 8  README, CI, v1.0 tag
 
 ---------------------------------------------------------------------
 7. RESUME ENTRY TEMPLATE (fill ONLY with measured numbers)

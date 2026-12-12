@@ -1,0 +1,50 @@
+name: ci
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y iverilog verilator yosys make python3-matplotlib
+
+      - name: Show tool versions
+        run: |
+          iverilog -V | head -1
+          verilator --version
+          yosys -V
+
+      - name: Lint
+        run: make lint
+
+      - name: Simulations (unit, FIFO sweep, slave, bridge sweep)
+        run: make sim_all
+
+      - name: Synthesis
+        run: make synth
+
+      - name: Synthesized netlist simulation
+        run: make gate_sim
+
+      - name: Bug-injection check (fast tests)
+        shell: bash
+        run: |
+          make mutants_icarus | tee build/mutants.log
+          # two injected bugs are known to escape the fast tests; any change here is a regression
+          test "$(grep -c 'NOT CAUGHT' build/mutants.log)" = 2
+
+      - name: Upload logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: logs
+          path: |
+            build/*.log
+            docs/results/

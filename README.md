@@ -1,1 +1,181 @@
-# axi4lite-cdc-bridge
+# AXI4-Lite CDC bridge
+
+![CI](https://github.com/soneesh07/axi4lite-cdc-bridge/actions/workflows/ci.yml/badge.svg)
+
+An AXI4-Lite register slave in one clock domain, reached from a master in a
+second, unrelated clock domain through a bridge made of five asynchronous FIFOs
+(one per AXI channel). The FIFOs use Gray-coded pointers, 2-flop synchronizers
+and per-domain reset synchronizers. The design is checked with self-checking
+Verilog/SystemVerilog tests (Icarus, Verilator), a UVM environment with SVA and
+functional coverage (Questa), a bug-injection study (13 bugs), and a Yosys
+synthesis run.
+
+```mermaid
+flowchart LR
+  subgraph MCLK["master domain (m_clk)"]
+    M["AXI4-Lite master<br/>(testbench)"]
+  end
+  subgraph BRIDGE["axil_cdc_bridge"]
+    direction TB
+    F1["async FIFO: AW (35 bit)"]
+    F2["async FIFO: W (36 bit)"]
+    F3["async FIFO: AR (35 bit)"]
+    F4["async FIFO: B (2 bit)"]
+    F5["async FIFO: R (34 bit)"]
+  end
+  subgraph SCLK["slave domain (s_clk)"]
+    S["axil_regfile_slave<br/>16 x 32-bit registers"]
+  end
+  M -- "AW, W, AR" --> F1 & F2 & F3
+  F1 & F2 & F3 --> S
+  S -- "B, R" --> F4 & F5
+  F4 & F5 --> M
+```
+
+## Features
+- Asynchronous FIFO, parameterized width and depth: Gray pointers, conservative
+  FULL/EMPTY flags, first-word-fall-through read.
+- `sync_2ff` and `reset_sync` (asynchronous assert, synchronous release),
+  marked `ASYNC_REG`.
+- AXI4-Lite slave: 16 x 32-bit registers, byte strobes, write-1-to-clear
+  status, `SLVERR` for read-only and unmapped accesses, AW and W accepted in
+  any order, full back-pressure on every channel.
+- All five channels cross through their own FIFO, so each channel keeps its
+  order.
+
+## Register map
+| Offset | Name | Access | Contents |
+|---|---|---|---|
+| 0x00 | CTRL | RW | |
+| 0x04 | STATUS | RO | bit 0 = any error flag set |
+| 0x08 | DATA | RW | |
+| 0x0C | SCRATCH | RW | |
+| 0x10 | ID | RO | 0xA1170001 |
+| 0x14 | COUNT | RO | writes answered with OKAY |
+| 0x18 | W1C | W1C | bit 0 = write error seen, bit 1 = read error seen |
+| 0x1C-0x3C | GEN0-GEN8 | RW | |
+
+Details and design choices: [docs/register_map.md](docs/register_map.md).
+
+## Waveforms
+These figures are rendered from real simulation VCD files by
+`scripts/plot_waves.py` (`make waves`). Red dashed lines mark handshakes.
+
+**Write, both clocks 10 ns.** The request crosses into the slave domain, and the
+response crosses back.
+![write](docs/waves/wave_write.png)
+
+**Read of the ID register.**
+![read](docs/waves/wave_read.png)
+
+**Write to a read-only register returns SLVERR (BRESP = 0x2).**
+![error](docs/waves/wave_error.png)
+
+**Same write with a slow slave clock (s_clk 30 ns) and a slow master clock
+(m_clk 30 ns).**
+![slow slave](docs/waves/wave_write_slow_slave.png)
+![slow master](docs/waves/wave_write_slow_master.png)
+
+## How to run
+Tested on Ubuntu 24.04 (WSL) with Icarus Verilog 12, Verilator 5.020 and
+Yosys 0.33.
+
+```sh
+sudo apt install iverilog verilator yosys gtkwave make python3-matplotlib
+
+make lint            # Verilator lint of every block
+make sim_all         # unit tests, FIFO ratio sweep, slave test, bridge sweep (a few minutes)
+make synth           # Yosys: generic gates, iCE40, Xilinx 7-series
+make gate_sim        # simulate the synthesized netlist
+make waves           # re-render the figures above
+make mutants_icarus  # run the fast tests against 13 injected bugs
+make eda             # collect the UVM files in build/eda for EDA Playground
+```
+
+The UVM environment needs a simulator with UVM and SVA support. It was run on
+Siemens Questa 2025.2 through EDA Playground: paste `build/eda/design.sv` and
+`testbench.sv`, upload the other files, choose UVM 1.2, and pass
+`+UVM_TESTNAME=<test>` (optionally `+TM_PS=<ps> +TS_PS=<ps>` for the clock
+periods). Tests: `test_smoke`, `test_reg_rw`, `test_strobes`, `test_error_addr`,
+`test_back_to_back`, `test_backpressure`, `test_reset_midflight`,
+`test_random_long`.
+
+## Results
+All numbers are copied from the logs in [docs/results](docs/results).
+
+| Check | Result |
+|---|---|
+| Async FIFO, 8 clock ratios (1:1 with phase offset, 2:1, 1:2, 5:3, 3:5, 10:1, 1:10, 100:101) | 100,000 words per ratio, 0 mismatches, 0 Gray-pointer violations |
+| Slave directed test | 190 checks, 0 errors |
+| Bridge test, 8 clock ratios | 201 checks per ratio, 0 errors |
+| UVM, Questa 2025.2: 8 tests x 3 clock ratios (24 runs) | all pass, 37,005 scoreboard-checked transfers, 0 mismatches, 0 simulator errors |
+| UVM `test_random_long` (10,000 transfers) | 100% of the defined coverage points at all 3 ratios |
+| Bug injection, 13 bugs | 12 detected by at least one test; see below |
+| Synthesis (Yosys, generic gates) | 4309 cells, 1822 flip-flops, 0 latches |
+| Synthesis (iCE40 / Xilinx 7-series) | 2238 / 1982 cells; iCE40 uses 5 block RAMs |
+| Synthesized netlist, bridge test at 3 clock ratios | passes, same latency and stall counts as the RTL |
+
+**Read latency through the bridge** (AR handshake to RVALID, in master clock cycles):
+
+| m_clk period | s_clk period | checks | latency |
+|---|---|---|---|
+| 10 ns | 10 ns | 201 | 8 |
+| 10 ns | 20 ns | 201 | 12 |
+| 20 ns | 10 ns | 201 | 6 |
+| 6 ns | 10 ns | 201 | 12 |
+| 10 ns | 6 ns | 201 | 7 |
+| 10 ns | 100 ns | 201 | 48 |
+| 100 ns | 10 ns | 201 | 4 |
+| 10.1 ns | 10 ns | 201 | 8 |
+
+### Verification approach
+- **Unit and sweep tests (Icarus):** self-checking, no waveform inspection needed.
+- **UVM environment** (`tb/uvm`): constrained-random transactions, a driver that
+  keeps several transfers in flight, a passive monitor, a scoreboard with a
+  register reference model, functional coverage, and 10 SVA properties
+  checked on both sides of the bridge. Reset is also applied while transfers are
+  in flight.
+- **Bug injection** ([docs/mutation_results.md](docs/mutation_results.md)): 13
+  deliberate RTL bugs. 10 were caught by the UVM tests (mostly the scoreboard;
+  two only by a watchdog timeout). 11 were caught by the Icarus tests. Three
+  escaped every UVM test: a FIFO read-while-empty bug (caught by the FIFO unit
+  test), a one-flop synchronizer (caught only by the synchronizer unit test), and
+  binary pointers crossing the clock domains (caught by nothing, see below).
+
+### Known limitations
+- RTL simulation has no metastability or timing. The study shows this directly:
+  binary pointers instead of Gray pointers pass every test. Catching that class
+  of bug needs a CDC tool or review. **No CDC tool and no static timing analysis
+  was run**, so there is no Fmax figure and the constraints in
+  [docs/cdc_notes.md](docs/cdc_notes.md) are described, not verified.
+- Each UVM test was run with a single random seed.
+- The UVM driver finishes all writes before it starts reads (and the reverse),
+  so overlapping reads and writes are not exercised by the UVM tests.
+- Coverage has no clock-ratio cross; the ratio is varied from the command line.
+- UVM runs need a commercial simulator (Questa on EDA Playground was used), so
+  CI cannot run them; the logs are in `docs/results/uvm_regression.log`.
+- The slave handles one write and one read at a time; a read and a write to the
+  same register in the same cycle return the old value.
+- Resetting only one clock domain is not supported.
+- Synthesis results are from Yosys only (no place and route, no standard-cell
+  library).
+
+## Repository layout
+| Path | Contents |
+|---|---|
+| `rtl/` | `sync_2ff`, `reset_sync`, `async_fifo`, `axil_regfile_slave`, `axil_cdc_bridge`, `axil_top` |
+| `tb/common`, `tb/fifo`, `tb/axil` | Icarus self-checking tests and the protocol checker |
+| `tb/uvm/` | UVM environment, SVA, coverage |
+| `scripts/` | synthesis, gate simulation, waveform rendering, bug injection |
+| `docs/` | register map, CDC notes, verification, synthesis, mutation study, logs |
+
+## References
+- Arm, *AMBA AXI and ACE Protocol Specification* (AXI4-Lite).
+- C. Cummings, *Simulation and Synthesis Techniques for Asynchronous FIFO
+  Design*, SNUG 2002 (Gray-pointer FIFO technique).
+- C. Cummings, *Clock Domain Crossing (CDC) Design & Verification Techniques
+  Using SystemVerilog*, SNUG 2008.
+- Accellera, *Universal Verification Methodology (UVM) 1.2*.
+
+## License
+MIT, see [LICENSE](LICENSE).
