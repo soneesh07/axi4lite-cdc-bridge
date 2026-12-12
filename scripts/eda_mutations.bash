@@ -6,7 +6,7 @@ cp design.sv design.orig
 run_mutant() {  # id test
   cp design.orig design.sv
   sed -i -f m.sed design.sv
-  if cmp -s design.orig design.sv; then echo "$1: mutation did not apply"; return; fi
+  if [ "$(cat design.orig)" = "$(cat design.sv)" ]; then echo "$1: mutation did not apply"; return; fi
   qrun -batch -access=rw+/. -uvmhome uvm-1.2 -timescale 1ns/1ns -mfcu design.sv testbench.sv \
        -voptargs="+acc=npr" +UVM_TESTNAME=$2 -do "run -all; exit" > m.log 2>&1
   res=$(grep -oE "(PASS|FAIL) test_[a-z_]+" m.log)

@@ -51,5 +51,13 @@ all 8 tests pass there. A subset was repeated on Questa, see below.
   address bit on a write); the UVM random and error-address tests catch it.
 
 ## Questa
-`scripts/eda_mutations.bash` repeats 4 of the mutants on Questa. Paste it as
-`run.bash` in the EDA Playground project.
+`scripts/eda_mutations.bash` repeats 4 of the mutants on Questa 2025.2
+(EDA Playground, UVM 1.2). Run on 2026-12-12; each is caught by the test
+expected from the table above:
+
+| Mutant | Test | Result |
+|---|---|---|
+| slave_strobe_ignored | test_strobes | FAIL, 15 scoreboard mismatches |
+| slave_decode_wide | test_error_addr | FAIL, 3 scoreboard mismatches |
+| slave_b_before_w | test_reg_rw | FAIL, 46 simulator errors (assertion "B before AW and W") |
+| bridge_bresp_okay | test_reg_rw | FAIL, 12 scoreboard mismatches |

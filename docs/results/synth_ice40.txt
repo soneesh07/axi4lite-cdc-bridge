@@ -1,0 +1,21 @@
+
+10. Printing statistics.
+
+=== axil_top ===
+
+   Number of wires:                824
+   Number of wire bits:           4103
+   Number of public wires:         824
+   Number of public wire bits:    4103
+   Number of memories:               0
+   Number of memory bits:            0
+   Number of processes:              0
+   Number of cells:               2238
+     SB_CARRY                       60
+     SB_DFFE                       512
+     SB_DFFER                      458
+     SB_DFFR                       159
+     SB_DFFS                         5
+     SB_LUT4                      1039
+     SB_RAM40_4K                     5
+

@@ -2,7 +2,7 @@
 RTL_SRCS := $(wildcard rtl/*.sv)
 BUILD    := build
 
-.PHONY: lint sim_blocks sim_fifo sim_fifo_directed sim_fifo_sweep wave_fifo sim_slave sim_bridge sim_all synth clean
+.PHONY: lint sim_blocks sim_fifo sim_fifo_directed sim_fifo_sweep wave_fifo sim_slave sim_bridge sim_all synth gate_sim eda mutants_icarus clean
 
 lint:
 	verilator --lint-only -Wall -Wno-DECLFILENAME rtl/sync_2ff.sv --top-module sync_2ff
@@ -77,7 +77,12 @@ sim_bridge:
 sim_all: sim_blocks sim_fifo sim_slave sim_bridge
 
 synth:
-	@echo "synth: not implemented yet"
+	sh scripts/synth.sh
+
+# simulate the synthesized netlist
+gate_sim:
+	@rm -f build/gate_sim.log
+	sh scripts/gate_sim.sh
 
 clean:
 	rm -rf $(BUILD) obj_dir

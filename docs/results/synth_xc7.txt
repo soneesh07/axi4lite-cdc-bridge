@@ -1,0 +1,212 @@
+
+10. Printing statistics.
+
+=== $paramod$45ab1599e5160dec04454788d04ca76564ce9aa2\async_fifo ===
+
+   Number of wires:                 57
+   Number of wire bits:            172
+   Number of public wires:          24
+   Number of public wire bits:     122
+   Number of memories:               0
+   Number of memory bits:            0
+   Number of processes:              0
+   Number of cells:                 66
+     $paramod\sync_2ff\WIDTH=s32'00000000000000000000000000000100      2
+     CARRY4                          2
+     FDCE                           15
+     FDPE                            1
+     INV                            16
+     LUT2                            8
+     LUT3                            2
+     LUT6                            8
+     MUXF7                           4
+     MUXF8                           2
+     RAM32M                          6
+
+=== $paramod$4b5a1cc396bbc3349a758284e224d81b027a71a3\axil_cdc_bridge ===
+
+   Number of wires:                 62
+   Number of wire bits:            328
+   Number of public wires:          52
+   Number of public wire bits:     318
+   Number of memories:               0
+   Number of memory bits:            0
+   Number of processes:              0
+   Number of cells:                 25
+     $paramod$45ab1599e5160dec04454788d04ca76564ce9aa2\async_fifo      2
+     $paramod$9da2c2dfff413c4b19d334e7f5bcb0296a48c9fe\async_fifo      1
+     $paramod$9efbb6a0a719ecd228492d9e02c81ca373d17912\async_fifo      1
+     $paramod$aab4f20171c0eb372db34e05a5a6dbf8bfb2945c\async_fifo      1
+     INV                             5
+     LUT2                           10
+     LUT3                            5
+
+=== $paramod$9da2c2dfff413c4b19d334e7f5bcb0296a48c9fe\async_fifo ===
+
+   Number of wires:                 56
+   Number of wire bits:            168
+   Number of public wires:          24
+   Number of public wire bits:     124
+   Number of memories:               0
+   Number of memory bits:            0
+   Number of processes:              0
+   Number of cells:                 66
+     $paramod\sync_2ff\WIDTH=s32'00000000000000000000000000000100      2
+     CARRY4                          2
+     FDCE                           15
+     FDPE                            1
+     INV                            16
+     LUT2                            8
+     LUT3                            2
+     LUT6                            8
+     MUXF7                           4
+     MUXF8                           2
+     RAM32M                          6
+
+=== $paramod$9efbb6a0a719ecd228492d9e02c81ca373d17912\async_fifo ===
+
+   Number of wires:                 57
+   Number of wire bits:            170
+   Number of public wires:          24
+   Number of public wire bits:     120
+   Number of memories:               0
+   Number of memory bits:            0
+   Number of processes:              0
+   Number of cells:                 66
+     $paramod\sync_2ff\WIDTH=s32'00000000000000000000000000000100      2
+     CARRY4                          2
+     FDCE                           15
+     FDPE                            1
+     INV                            16
+     LUT2                            8
+     LUT3                            2
+     LUT6                            8
+     MUXF7                           4
+     MUXF8                           2
+     RAM32M                          6
+
+=== $paramod$aab4f20171c0eb372db34e05a5a6dbf8bfb2945c\async_fifo ===
+
+   Number of wires:                 57
+   Number of wire bits:            106
+   Number of public wires:          24
+   Number of public wire bits:      56
+   Number of memories:               0
+   Number of memory bits:            0
+   Number of processes:              0
+   Number of cells:                 61
+     $paramod\sync_2ff\WIDTH=s32'00000000000000000000000000000100      2
+     CARRY4                          2
+     FDCE                           15
+     FDPE                            1
+     INV                            16
+     LUT2                            8
+     LUT3                            2
+     LUT6                            8
+     MUXF7                           4
+     MUXF8                           2
+     RAM32M                          1
+
+=== $paramod\axil_regfile_slave\ADDR_WIDTH=s32'00000000000000000000000000100000 ===
+
+   Number of wires:                751
+   Number of wire bits:           1818
+   Number of public wires:          44
+   Number of public wire bits:     650
+   Number of memories:               0
+   Number of memory bits:            0
+   Number of processes:              0
+   Number of cells:               1322
+     CARRY4                          8
+     FDCE                          522
+     INV                           524
+     LUT2                           33
+     LUT3                           53
+     LUT4                            4
+     LUT5                           33
+     LUT6                          138
+     MUXF7                           6
+     MUXF8                           1
+
+=== $paramod\sync_2ff\WIDTH=s32'00000000000000000000000000000100 ===
+
+   Number of wires:                 14
+   Number of wire bits:             26
+   Number of public wires:           6
+   Number of public wire bits:      18
+   Number of memories:               0
+   Number of memory bits:            0
+   Number of processes:              0
+   Number of cells:                 16
+     FDCE                            8
+     INV                             8
+
+=== axil_top ===
+
+   Number of wires:                 67
+   Number of wire bits:            466
+   Number of public wires:          43
+   Number of public wire bits:     309
+   Number of memories:               0
+   Number of memory bits:            0
+   Number of processes:              0
+   Number of cells:                161
+     $paramod$4b5a1cc396bbc3349a758284e224d81b027a71a3\axil_cdc_bridge      1
+     $paramod\axil_regfile_slave\ADDR_WIDTH=s32'00000000000000000000000000100000      1
+     BUFG                            2
+     IBUF                          114
+     OBUF                           41
+     reset_sync                      2
+
+=== reset_sync ===
+
+   Number of wires:                  7
+   Number of wire bits:              7
+   Number of public wires:           5
+   Number of public wire bits:       5
+   Number of memories:               0
+   Number of memory bits:            0
+   Number of processes:              0
+   Number of cells:                  4
+     FDCE                            2
+     INV                             2
+
+=== design hierarchy ===
+
+   axil_top                          1
+     $paramod$4b5a1cc396bbc3349a758284e224d81b027a71a3\axil_cdc_bridge      1
+       $paramod$45ab1599e5160dec04454788d04ca76564ce9aa2\async_fifo      2
+         $paramod\sync_2ff\WIDTH=s32'00000000000000000000000000000100      2
+       $paramod$9da2c2dfff413c4b19d334e7f5bcb0296a48c9fe\async_fifo      1
+         $paramod\sync_2ff\WIDTH=s32'00000000000000000000000000000100      2
+       $paramod$9efbb6a0a719ecd228492d9e02c81ca373d17912\async_fifo      1
+         $paramod\sync_2ff\WIDTH=s32'00000000000000000000000000000100      2
+       $paramod$aab4f20171c0eb372db34e05a5a6dbf8bfb2945c\async_fifo      1
+         $paramod\sync_2ff\WIDTH=s32'00000000000000000000000000000100      2
+     $paramod\axil_regfile_slave\ADDR_WIDTH=s32'00000000000000000000000000100000      1
+     reset_sync                      2
+
+   Number of wires:               1318
+   Number of wire bits:           3674
+   Number of public wires:         329
+   Number of public wire bits:    2011
+   Number of memories:               0
+   Number of memory bits:            0
+   Number of processes:              0
+   Number of cells:               1982
+     BUFG                            2
+     CARRY4                         18
+     FDCE                          681
+     FDPE                            5
+     IBUF                          114
+     INV                           693
+     LUT2                           83
+     LUT3                           68
+     LUT4                            4
+     LUT5                           33
+     LUT6                          178
+     MUXF7                          26
+     MUXF8                          11
+     OBUF                           41
+     RAM32M                         25
+

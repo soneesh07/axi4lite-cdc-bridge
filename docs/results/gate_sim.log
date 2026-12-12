@@ -1,0 +1,6 @@
+RESULT Tm=10000ps Ts=10000ps | checks=201 errors=0 | read_latency=8 m_clk cycles | aw_stalls=91 ar_stalls=173
+PASS: tb_axil_bridge
+RESULT Tm=10000ps Ts=30000ps | checks=201 errors=0 | read_latency=19 m_clk cycles | aw_stalls=265 ar_stalls=430
+PASS: tb_axil_bridge
+RESULT Tm=30000ps Ts=10000ps | checks=201 errors=0 | read_latency=5 m_clk cycles | aw_stalls=41 ar_stalls=95
+PASS: tb_axil_bridge
