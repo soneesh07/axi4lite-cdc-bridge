@@ -85,3 +85,7 @@ clean:
 # gather the UVM files for EDA Playground
 eda:
 	sh scripts/make_eda.sh
+
+# run the fast tests against every injected bug
+mutants_icarus:
+	sh scripts/mutant_icarus.sh all

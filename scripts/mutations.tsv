@@ -1,0 +1,14 @@
+# id	file	what is broken	sed script
+fifo_full_flag	async_fifo.sv	FULL compare does not invert the two top pointer bits	s|{~wq2_rgray\[ADDR_WIDTH:ADDR_WIDTH-1\],|{wq2_rgray[ADDR_WIDTH:ADDR_WIDTH-1],|
+fifo_read_empty	async_fifo.sv	read pointer advances even when the FIFO is empty	s|assign r_ok       = rinc \& ~rempty;|assign r_ok       = rinc;|
+fifo_binary_sync	async_fifo.sv	binary pointers cross the clock domains instead of Gray pointers	s|\.d(rgray), \.q(wq2_rgray)|.d(rbin), .q(wq2_rgray)|;s|\.d(wgray), \.q(rq2_wgray)|.d(wbin), .q(rq2_wgray)|;s|(wgray_next == {~wq2_rgray\[ADDR_WIDTH:ADDR_WIDTH-1\],|(wbin_next == {~wq2_rgray[ADDR_WIDTH],|;s|wq2_rgray\[ADDR_WIDTH-2:0\]});|wq2_rgray[ADDR_WIDTH-1:0]});|;s|(rgray_next == rq2_wgray)|(rbin_next == rq2_wgray)|
+sync_one_flop	sync_2ff.sv	synchronizer has one flop instead of two	s|assign q = sync_ff2;|assign q = sync_ff1;|
+slave_strobe_ignored	axil_regfile_slave.sv	WSTRB is ignored, every write updates all 4 bytes	s|if (wstrb_q\[b\])$|if (1)|
+slave_ro_write_okay	axil_regfile_slave.sv	write to a read-only register returns OKAY	s|assign wr_error     = !wr_in_map \|\| wr_read_only;|assign wr_error     = !wr_in_map;|
+slave_decode_wide	axil_regfile_slave.sv	write address decode accepts 0x40-0x7F (aliases the registers)	s|assign wr_in_map    = (awaddr_q\[ADDR_WIDTH-1:6\] == '0);|assign wr_in_map    = (awaddr_q[ADDR_WIDTH-1:7] == '0);|
+slave_b_before_w	axil_regfile_slave.sv	write is executed after AW alone, without waiting for W	s|assign do_write     = aw_held \&\& w_held \&\& (!bvalid \|\| bready);|assign do_write     = aw_held \&\& (!bvalid \|\| bready);|
+slave_w1c_wrong	axil_regfile_slave.sv	W1C flags are cleared by writing 0 instead of 1	s|err_flags <= err_flags \& ~wdata_q\[1:0\];|err_flags <= err_flags \& wdata_q[1:0];|
+slave_rvalid_drops	axil_regfile_slave.sv	RVALID drops after one cycle even when RREADY is low	s|end else if (rready) begin|end else begin|
+bridge_aw_msb_lost	axil_cdc_bridge.sv	AWADDR bit 31 is lost on the way through the AW FIFO	s|\.wdata({m_awprot, m_awaddr}), \.wfull(aw_full),|.wdata({m_awprot, 1'b0, m_awaddr[ADDR_WIDTH-2:0]}), .wfull(aw_full),|
+bridge_bresp_okay	axil_cdc_bridge.sv	BRESP is tied to OKAY in the B FIFO	s|\.wdata(s_bresp), \.wfull(b_full),|.wdata(2'b00), .wfull(b_full),|
+bridge_w_ignores_full	axil_cdc_bridge.sv	WREADY ignores the W FIFO full flag	s|assign m_wready = m_rst_n \&\& !w_full;|assign m_wready = m_rst_n;|
