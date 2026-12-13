@@ -23,11 +23,11 @@ done
 
 cp design.orig design.sv
 sed -i 's|assign m_wready = m_rst_n \&\& !w_full;|assign m_wready = m_rst_n;|' design.sv
-cmp -s design.orig design.sv && echo "bridge_w_ignores_full: mutation did not apply"
+[ "$(cat design.orig)" = "$(cat design.sv)" ] && echo "bridge_w_ignores_full: mutation did not apply"
 build test_back_to_back; report "bridge_w_ignores_full test_back_to_back"
 
 cp design.orig design.sv
 sed -i 's|assign r_ok       = rinc \& ~rempty;|assign r_ok       = rinc;|' design.sv
-cmp -s design.orig design.sv && echo "fifo_read_empty: mutation did not apply"
+[ "$(cat design.orig)" = "$(cat design.sv)" ] && echo "fifo_read_empty: mutation did not apply"
 build test_random_long; report "fifo_read_empty test_random_long"
 cp design.orig design.sv

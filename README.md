@@ -138,7 +138,8 @@ All numbers are copied from the logs in [docs/results](docs/results).
   register reference model, functional coverage, 10 SVA protocol properties
   checked on both sides of the bridge, and 7 more bound into the FIFOs and
   synchronizers (Gray pointer, 2-clock latency, no overflow or underflow, no write
-  while full, no read while empty; the last 4 have so far run only in Verilator, not on Questa). Reset is also applied while transfers are
+  while full, no read while empty; the last 4 were added after the main Questa regression and
+  checked in Verilator and in 3 Questa runs, see docs/verification.md). Reset is also applied while transfers are
   in flight.
 - **Bug injection** ([docs/mutation_results.md](docs/mutation_results.md)): 13
   deliberate RTL bugs. 12 were caught by the UVM tests (mostly the scoreboard;

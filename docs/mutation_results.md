@@ -55,13 +55,20 @@ and `test_ratio_sweep` were added. The new checks only add detections.
   sampled on the wrong clock and gave false failures. Both are described here
   because the mistake is easy to make. The one-flop synchronizer is caught the
   same way, by a latency assertion bound into every `sync_2ff`.
-- Follow-up (Verilator 5.020, not yet run on Questa): the new bound assertions give two more
-  detections. In the FIFO unit test, `a_no_underflow` fails at 833 ns on `fifo_read_empty`
+- Follow-up (Verilator 5.020, and Questa 2025.2 for the second item): the new bound assertions
+  give two more detections. In the FIFO unit test, `a_no_underflow` fails at 833 ns on `fifo_read_empty`
   and the clean RTL passes (`make fifo_flow_check`). In the bridge test,
   `a_no_write_when_full` fails on `bridge_w_ignores_full` as soon as the bug is exercised;
-  before, only a watchdog timeout noticed it. `fifo_read_empty` still escapes the UVM
+  before, only a watchdog timeout noticed it. On Questa (`results/flow_check_questa_2026-12-13.log`)
+  the same assertion reported 2 errors ("write attempted while the FIFO was full") on
+  `test_back_to_back`; that run printed no PASS/FAIL result line, and the log does not show why
+  the test did not finish normally. `fifo_read_empty` still escapes the UVM
   tests: the assertion is correct, but the bridge never reads an empty FIFO, so the bug
-  is never triggered there. It is not observable at system level.
+  is never triggered there. It is not observable at system level. On Questa, `test_random_long` with this mutant passes
+  with 0 errors and the same transfer counts as the clean design (4729 writes, 5271 reads). The
+  script's check that the mutation applied did not run (`cmp` is missing on EDA Playground), so
+  that run alone does not prove the mutation was in place. The sed pattern was checked against
+  the flat `design.sv` locally, and the script now uses a check that works there.
 - `fifo_read_empty` escapes every UVM test, and no system-level check could see
   it: the bridge never reads a FIFO while it is empty, so the bug cannot be
   observed from outside the FIFO. The FIFO unit tests catch it.

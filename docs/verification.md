@@ -16,8 +16,12 @@ functional coverage, and SVA:
   empty. The FIFO unit tests do this on purpose and define `NO_USAGE_CHECK`.
 
 That is 10 + 1 + 2 + 2 + 2 = 17 properties. The four FIFO flow properties were added
-after the Questa run of 2026-12-13 and have been run only in Verilator 5.020 so far
-(`make fifo_flow_check`, and the bridge test with all checkers bound), not yet on Questa.
+after the main Questa regression of 2026-12-13. They were checked in Verilator 5.020
+(`make fifo_flow_check`, and the bridge test with all checkers bound) and then on Questa
+2025.2 (`scripts/eda_flow_check.bash`, log `results/flow_check_questa_2026-12-13.log`):
+`test_ratio_sweep`, `test_random_long` and `test_reset_midflight` pass with 0 errors, so the
+new assertions do not fire on the clean design, including during reset. The other 25 Questa
+runs of the main regression were made before these four assertions existed.
 
 ## Tests
 `test_smoke`, `test_reg_rw`, `test_strobes`, `test_error_addr`,

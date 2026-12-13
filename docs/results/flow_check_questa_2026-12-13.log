@@ -1,0 +1,15 @@
+[2026-12-13 18:12:35 UTC] chmod +x run.bash; sed -i -e 's/\r//g' run.bash; ./run.bash  
+clean test_ratio_sweep | PASS test_ratio_sweep | writes=2793 reads=2581 mismatches=0 | Errors: 0
+# UVM_ERROR :    0
+clean test_random_long | PASS test_random_long | writes=4729 reads=5271 mismatches=0 | Errors: 0
+# UVM_ERROR :    0
+clean test_reset_midflight | PASS test_reset_midflight | writes=248 reads=288 mismatches=0 | Errors: 0
+# UVM_ERROR :    0
+./run.bash: line 26: cmp: command not found
+bridge_w_ignores_full test_back_to_back |  |  | Errors: 2
+# ** Error: write attempted while the FIFO was full
+# ** Error: write attempted while the FIFO was full
+# UVM_ERROR :    0
+./run.bash: line 31: cmp: command not found
+fifo_read_empty test_random_long | PASS test_random_long | writes=4729 reads=5271 mismatches=0 | Errors: 0
+# UVM_ERROR :    0
