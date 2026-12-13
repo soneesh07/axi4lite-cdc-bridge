@@ -1,0 +1,14 @@
+[2026-12-13 17:48:02 UTC] chmod +x run.bash; sed -i -e 's/\r//g' run.bash; ./run.bash  
+test_smoke seed 1 | PASS test_smoke | writes=1 reads=3 mismatches=0 | functional coverage = 36.48% | Errors: 0
+test_smoke seed 2 | PASS test_smoke | writes=1 reads=3 mismatches=0 | functional coverage = 36.48% | Errors: 0
+test_smoke seed 3 | PASS test_smoke | writes=1 reads=3 mismatches=0 | functional coverage = 36.48% | Errors: 0
+test_reg_rw seed 1 | PASS test_reg_rw | writes=64 reads=64 mismatches=0 | functional coverage = 76.66% | Errors: 0
+test_reg_rw seed 2 | PASS test_reg_rw | writes=64 reads=64 mismatches=0 | functional coverage = 76.66% | Errors: 0
+test_reg_rw seed 3 | PASS test_reg_rw | writes=64 reads=64 mismatches=0 | functional coverage = 76.66% | Errors: 0
+test_strobes seed 1 | PASS test_strobes | writes=32 reads=16 mismatches=0 | functional coverage = 54.32% | Errors: 0
+test_strobes seed 2 | PASS test_strobes | writes=32 reads=16 mismatches=0 | functional coverage = 55.60% | Errors: 0
+test_strobes seed 3 | PASS test_strobes | writes=32 reads=16 mismatches=0 | functional coverage = 55.60% | Errors: 0
+test_error_addr seed 1 | PASS test_error_addr | writes=31 reads=58 mismatches=0 | functional coverage = 63.20% | Errors: 0
+test_error_addr seed 2 | PASS test_error_addr | writes=31 reads=58 mismatches=0 | functional coverage = 63.20% | Errors: 0
+test_error_addr seed 3 | PASS test_error_addr | writes=31 reads=58 mismatches=0 | functional coverage = 62.96% | Errors: 0
+passed 12 of 12 runs

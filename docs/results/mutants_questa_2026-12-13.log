@@ -1,0 +1,22 @@
+[2026-12-13 17:51:54 UTC] chmod +x run.bash; sed -i -e 's/\r//g' run.bash; ./run.bash  
+slave_strobe_ignored | test_strobes | FAIL test_strobes | writes=32 reads=16 mismatches=15 | Errors: 0
+# UVM_ERROR axil_scoreboard.svh(62) @ 815000: uvm_test_top.env.scb [SCB] data: expected 11223344, RD addr=0000000c data=00000000 strb=0000 rdata=5f41c
+# UVM_ERROR axil_scoreboard.svh(62) @ 1315000: uvm_test_top.env.scb [SCB] data: expected 112233e1, RD addr=0000000c data=00000000 strb=0000 rdata=f46c
+slave_decode_wide | test_error_addr | FAIL test_error_addr | writes=31 reads=58 mismatches=3 | Errors: 0
+# UVM_ERROR axil_scoreboard.svh(68) @ 1455000: uvm_test_top.env.scb [SCB] resp: expected 2, WR addr=00000040 data=d4d2b3e2 strb=1111 rdata=00000000 re
+# UVM_ERROR axil_scoreboard.svh(62) @ 1695000: uvm_test_top.env.scb [SCB] data: expected 00000003, RD addr=00000018 data=00000000 strb=0000 rdata=0000
+slave_b_before_w | test_reg_rw | FAIL test_reg_rw | writes=64 reads=64 mismatches=39 | Errors: 46
+# ** Error: B before AW and W
+# ** Error: B before AW and W
+bridge_bresp_okay | test_reg_rw | FAIL test_reg_rw | writes=64 reads=64 mismatches=12 | Errors: 0
+# UVM_ERROR axil_scoreboard.svh(68) @ 695000: uvm_test_top.env.scb [SCB] resp: expected 2, WR addr=00000004 data=9b51c90b strb=1111 rdata=00000000 res
+# UVM_ERROR axil_scoreboard.svh(68) @ 835000: uvm_test_top.env.scb [SCB] resp: expected 2, WR addr=00000010 data=f7af4a36 strb=1111 rdata=00000000 res
+fifo_binary_sync | test_smoke | PASS test_smoke | writes=1 reads=3 mismatches=0 | Errors: 4
+# ** Error: write pointer crossing changed more than one bit
+# ** Error: read pointer crossing changed more than one bit
+Execution interrupted or reached maximum runtime.
+
+[2026-12-13 17:55:14 UTC] chmod +x run.bash; sed -i -e 's/\r//g' run.bash; ./run.bash  
+sync_one_flop | test_smoke | PASS test_smoke | writes=1 reads=3 mismatches=0 | Errors: 18
+# ** Error: synchronizer latency is not 2 clocks
+# ** Error: synchronizer latency is not 2 clocks

@@ -41,7 +41,16 @@ several seeds; each is small enough for the time limit of one EDA Playground run
   checks; `test_ratio_sweep` passes with 3 different seeds, with 0 mismatches,
   0 assertion failures and 100% of every coverpoint and cross (5,391 checked
   transfers for the default seed).
-- The closing-round testbench has not been run on Questa yet.
+- Final testbench on Questa 2025.2 (2026-12-13): 28 runs (`test_ratio_sweep` seeds 1-4;
+  `test_random_long`, `test_reset_midflight`, `test_smoke`, `test_reg_rw`, `test_strobes`,
+  `test_error_addr`, `test_back_to_back`, `test_backpressure` seeds 1-3), all passed,
+  58,489 scoreboard-checked transfers, 0 mismatches, 0 simulator errors. Coverage is 100% of
+  every coverpoint and cross in `test_ratio_sweep` (merged report in
+  `results/uvm_regression_questa_2026-12-13_A2.log`). The single-ratio tests reach 36-87%,
+  because the clock-ratio bins need the sweep. Logs: `results/uvm_regression_questa_2026-12-13_*.log`.
+- The first Questa run of the 3-ratio set was split into parts A, B, C (one per EDA Playground
+  time limit). Part A was cut off after 9 runs; the missing `test_reset_midflight` seed 3 and the
+  merged coverage were run separately (file `_A2`).
 
 ## What this does not cover
 - The driver finishes all writes before starting reads (and the other way

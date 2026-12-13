@@ -1,0 +1,8 @@
+[2026-12-13 17:49:37 UTC] chmod +x run.bash; sed -i -e 's/\r//g' run.bash; ./run.bash  
+test_back_to_back seed 1 | PASS test_back_to_back | writes=527 reads=473 mismatches=0 | functional coverage = 76.28% | Errors: 0
+test_back_to_back seed 2 | PASS test_back_to_back | writes=382 reads=618 mismatches=0 | functional coverage = 76.28% | Errors: 0
+test_back_to_back seed 3 | PASS test_back_to_back | writes=431 reads=569 mismatches=0 | functional coverage = 76.28% | Errors: 0
+test_backpressure seed 1 | PASS test_backpressure | writes=334 reads=166 mismatches=0 | functional coverage = 76.28% | Errors: 0
+test_backpressure seed 2 | PASS test_backpressure | writes=258 reads=242 mismatches=0 | functional coverage = 76.28% | Errors: 0
+test_backpressure seed 3 | PASS test_backpressure | writes=160 reads=340 mismatches=0 | functional coverage = 76.28% | Errors: 0
+passed 6 of 6 runs

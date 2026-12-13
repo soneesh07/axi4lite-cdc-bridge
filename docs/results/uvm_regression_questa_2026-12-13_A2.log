@@ -1,0 +1,7 @@
+[2026-12-13 17:54:06 UTC] chmod +x run.bash; sed -i -e 's/\r//g' run.bash; ./run.bash  
+seed 3 | PASS test_reset_midflight | writes=246 reads=315 mismatches=0 | functional coverage = 86.54% | Errors: 0
+UVM_INFO axil_coverage.svh(93) @ 1231551000: uvm_test_top.env.cov [COV] functional coverage = 100.00%
+UVM_INFO axil_coverage.svh(94) @ 1231551000: uvm_test_top.env.cov [COVREP] cp_kind=100.00 cp_reg=100.00 cp_resp=100.00 cp_strb=100.00 cp_order=100.00 cp_wait=100.00 cp_gap=100.00 cp_ratio=100.00
+UVM_INFO axil_coverage.svh(98) @ 1231551000: uvm_test_top.env.cov [COVREP] x_kind_reg=100.00 x_kind_resp=100.00 x_kind_reg_resp=100.00 x_kind_wait=100.00 x_ratio_traffic=100.00
+[COV]     1
+[COVREP]     2

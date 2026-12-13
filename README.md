@@ -108,8 +108,10 @@ All numbers are copied from the logs in [docs/results](docs/results).
 | Async FIFO, 8 clock ratios (1:1 with phase offset, 2:1, 1:2, 5:3, 3:5, 10:1, 1:10, 100:101) | 100,000 words per ratio, 0 mismatches, 0 Gray-pointer violations |
 | Slave directed test | 190 checks, 0 errors |
 | Bridge test, 8 clock ratios | 201 checks per ratio, 0 errors |
-| UVM, Questa 2025.2: 8 tests x 3 clock ratios (24 runs) | all pass, 37,005 scoreboard-checked transfers, 0 mismatches, 0 simulator errors |
-| UVM `test_random_long` (10,000 transfers) | 100% of the defined coverage points at all 3 ratios |
+| UVM, Questa 2025.2, first testbench version (2026-12-11): 8 tests x 3 clock ratios (24 runs) | all pass, 37,005 scoreboard-checked transfers, 0 mismatches, 0 simulator errors |
+| UVM, Questa 2025.2, final testbench (2026-12-13): 9 tests, 28 runs with seeds 1-3 (1-4 for `test_ratio_sweep`) | all pass, 58,489 scoreboard-checked transfers, 0 mismatches, 0 simulator errors |
+| UVM `test_ratio_sweep` (all 8 clock ratios in one run), 4 seeds | 100% of every coverpoint and cross on each seed |
+| UVM `test_random_long` (10,000 transfers) and `test_reset_midflight`, one clock ratio, 3 seeds | 86.54% of the defined coverage points: the clock-ratio bins cannot be reached at a single ratio |
 | Bug injection, 13 bugs | all 13 detected by at least one test (12 by UVM, 12 by the fast Icarus tests); see below |
 | Synthesis (Yosys, generic gates) | 4309 cells, 1822 flip-flops, 0 latches |
 | Synthesis (iCE40 / Xilinx 7-series) | 2238 / 1982 cells; iCE40 uses 5 block RAMs |
@@ -151,7 +153,9 @@ All numbers are copied from the logs in [docs/results](docs/results).
   assertion. **No CDC tool and no static timing analysis was run**, so there is
   no Fmax figure and the constraints in [docs/cdc_notes.md](docs/cdc_notes.md)
   are described, not verified.
-- Each UVM test was run with a single random seed.
+- UVM seeds: 3 seeds per test on Questa (4 for `test_ratio_sweep`). `test_smoke`, `test_reg_rw`,
+  `test_strobes` and `test_error_addr` are mostly directed, so their transfer counts barely change with the seed.
+- Coverage reaches 100% only in `test_ratio_sweep`; the single-ratio tests stop at 36-87% by design.
 - The UVM driver finishes all writes before it starts reads (and the reverse),
   so overlapping reads and writes are not exercised by the UVM tests.
 - UVM runs need a commercial simulator (Questa on EDA Playground was used), so

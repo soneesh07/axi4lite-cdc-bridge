@@ -1,0 +1,11 @@
+[2026-12-13 17:43:44 UTC] chmod +x run.bash; sed -i -e 's/\r//g' run.bash; ./run.bash  
+seed 1 | PASS test_ratio_sweep | writes=2487 reads=2878 mismatches=0 | functional coverage = 100.00% | Errors: 0
+seed 2 | PASS test_ratio_sweep | writes=2474 reads=2912 mismatches=0 | functional coverage = 100.00% | Errors: 0
+seed 3 | PASS test_ratio_sweep | writes=2592 reads=2789 mismatches=0 | functional coverage = 100.00% | Errors: 0
+seed 4 | PASS test_ratio_sweep | writes=2712 reads=2660 mismatches=0 | functional coverage = 100.00% | Errors: 0
+seed 1 | PASS test_random_long | writes=4941 reads=5059 mismatches=0 | functional coverage = 86.54% | Errors: 0
+seed 2 | PASS test_random_long | writes=4652 reads=5348 mismatches=0 | functional coverage = 86.54% | Errors: 0
+seed 3 | PASS test_random_long | writes=5076 reads=4924 mismatches=0 | functional coverage = 86.54% | Errors: 0
+seed 1 | PASS test_reset_midflight | writes=307 reads=249 mismatches=0 | functional coverage = 86.54% | Errors: 0
+seed 2 | PASS test_reset_midflight | writes=301 reads=260 mismatches=0 | functional coverage = 86.54% | Errors: 0
+Execution interrupted or reached maximum runtime.

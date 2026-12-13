@@ -64,9 +64,8 @@ and `test_ratio_sweep` were added. The new checks only add detections.
   tool or static timing analysis.
 
 ## Questa
-`scripts/eda_mutations.bash` repeats 6 of the mutants on Questa 2025.2
-(EDA Playground, UVM 1.2). The first four were run on 2026-12-12 with the first
-version of the testbench; each is caught by the test expected from the table:
+`scripts/eda_mutations.bash` repeats 6 of the mutants on Questa 2025.2 (EDA Playground, UVM 1.2).
+Run on 2026-12-13 with the final testbench; each is caught (log: `results/mutants_questa_2026-12-13.log`):
 
 | Mutant | Test | Result |
 |---|---|---|
@@ -74,6 +73,9 @@ version of the testbench; each is caught by the test expected from the table:
 | slave_decode_wide | test_error_addr | FAIL, 3 scoreboard mismatches |
 | slave_b_before_w | test_reg_rw | FAIL, 46 simulator errors (assertion "B before AW and W") |
 | bridge_bresp_okay | test_reg_rw | FAIL, 12 scoreboard mismatches |
+| fifo_binary_sync | test_smoke | test PASSES (0 mismatches); 4 simulator errors from the Gray-pointer assertions ("pointer crossing changed more than one bit") |
+| sync_one_flop | test_smoke | test PASSES (0 mismatches); 18 simulator errors from the latency assertion ("synchronizer latency is not 2 clocks") |
 
-`fifo_binary_sync` and `sync_one_flop` were added to the script afterwards and
-have not been run on Questa yet.
+The last two pass every functional check and are caught only by the structural assertions, as
+the table above says. The log is in two parts because the first run hit the EDA Playground time
+limit after `fifo_binary_sync`; `sync_one_flop` was run separately.
