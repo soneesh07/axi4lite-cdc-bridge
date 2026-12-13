@@ -40,6 +40,9 @@ jobs:
           # one injected bug (bridge_aw_msb_lost) is known to escape the fast tests; any change here is a regression
           test "$(grep -c 'NOT CAUGHT' build/mutants.log)" = 1
 
+      - name: FIFO overflow/underflow assertions (Verilator)
+        run: make fifo_flow_check
+
       - name: Upload logs
         if: always()
         uses: actions/upload-artifact@v4

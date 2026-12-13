@@ -55,6 +55,13 @@ and `test_ratio_sweep` were added. The new checks only add detections.
   sampled on the wrong clock and gave false failures. Both are described here
   because the mistake is easy to make. The one-flop synchronizer is caught the
   same way, by a latency assertion bound into every `sync_2ff`.
+- Follow-up (Verilator 5.020, not yet run on Questa): the new bound assertions give two more
+  detections. In the FIFO unit test, `a_no_underflow` fails at 833 ns on `fifo_read_empty`
+  and the clean RTL passes (`make fifo_flow_check`). In the bridge test,
+  `a_no_write_when_full` fails on `bridge_w_ignores_full` as soon as the bug is exercised;
+  before, only a watchdog timeout noticed it. `fifo_read_empty` still escapes the UVM
+  tests: the assertion is correct, but the bridge never reads an empty FIFO, so the bug
+  is never triggered there. It is not observable at system level.
 - `fifo_read_empty` escapes every UVM test, and no system-level check could see
   it: the bridge never reads a FIFO while it is empty, so the bug cannot be
   observed from outside the FIFO. The FIFO unit tests catch it.

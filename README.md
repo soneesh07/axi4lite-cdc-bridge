@@ -89,6 +89,7 @@ make synth           # Yosys: generic gates, iCE40, Xilinx 7-series
 make gate_sim        # simulate the synthesized netlist
 make waves           # re-render the figures above
 make mutants_icarus  # run the fast tests against 13 injected bugs (about 15 s)
+make fifo_flow_check # Verilator: FIFO overflow/underflow assertions pass on clean RTL, catch fifo_read_empty
 make eda             # collect the UVM files in build/eda for EDA Playground
 ```
 
@@ -135,15 +136,17 @@ All numbers are copied from the logs in [docs/results](docs/results).
 - **UVM environment** (`tb/uvm`): constrained-random transactions, a driver that
   keeps several transfers in flight, a passive monitor, a scoreboard with a
   register reference model, functional coverage, 10 SVA protocol properties
-  checked on both sides of the bridge, and 3 more bound into the FIFOs and
-  synchronizers (Gray pointer, 2-clock latency). Reset is also applied while transfers are
+  checked on both sides of the bridge, and 7 more bound into the FIFOs and
+  synchronizers (Gray pointer, 2-clock latency, no overflow or underflow, no write
+  while full, no read while empty; the last 4 have so far run only in Verilator, not on Questa). Reset is also applied while transfers are
   in flight.
 - **Bug injection** ([docs/mutation_results.md](docs/mutation_results.md)): 13
   deliberate RTL bugs. 12 were caught by the UVM tests (mostly the scoreboard;
   two only by a watchdog timeout; two by the bound Gray-pointer and
   synchronizer-latency assertions) and 12 by the fast Icarus tests. One escapes
   every UVM test: a FIFO read-while-empty bug that cannot be observed from
-  outside the FIFO (the FIFO unit tests catch it). Binary pointers instead of
+  outside the FIFO (the FIFO unit tests catch it, and so does the new `a_no_underflow`
+  assertion when it runs in the FIFO unit test; no UVM stimulus ever reads an empty FIFO). Binary pointers instead of
   Gray pointers pass every functional test, since simulation has no
   metastability, and are caught only by the structural assertion.
 

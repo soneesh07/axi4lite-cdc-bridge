@@ -7,7 +7,17 @@ functional coverage, and SVA:
 - `a_latency` (bound into every `sync_2ff`): the output is the input from two
   clocks ago;
 - `a_gray_wptr` and `a_gray_rptr` (bound into every `async_fifo`): the pointer
-  that crosses changes at most one bit per source clock.
+  that crosses changes at most one bit per source clock;
+- `a_no_overflow` and `a_no_underflow` (bound into every `async_fifo`, they look at the
+  FIFO's own pointers): the write pointer does not move while the FIFO is full, the read
+  pointer does not move while it is empty;
+- `a_no_write_when_full` and `a_no_read_when_empty` (bound into every `async_fifo`, UVM
+  only): whoever drives the FIFO, the bridge here, never writes while full or reads while
+  empty. The FIFO unit tests do this on purpose and define `NO_USAGE_CHECK`.
+
+That is 10 + 1 + 2 + 2 + 2 = 17 properties. The four FIFO flow properties were added
+after the Questa run of 2026-12-13 and have been run only in Verilator 5.020 so far
+(`make fifo_flow_check`, and the bridge test with all checkers bound), not yet on Questa.
 
 ## Tests
 `test_smoke`, `test_reg_rw`, `test_strobes`, `test_error_addr`,
