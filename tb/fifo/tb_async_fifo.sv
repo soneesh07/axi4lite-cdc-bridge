@@ -78,11 +78,12 @@ module tb_async_fifo #(
     end
     if (wfull && !prev_wfull) full_events = full_events + 1;
     prev_wfull = wfull;
-    if (popcnt(dut.wgray ^ last_wgray) > 1) begin
+    // checked on the synchronizer input, i.e. on what really crosses the clock domains
+    if (popcnt(dut.u_sync_w2r.d ^ last_wgray) > 1) begin
       gray_viol = gray_viol + 1; errors = errors + 1;
       $display("FAIL: wgray changed >1 bit @%0t", $time);
     end
-    last_wgray = dut.wgray;
+    last_wgray = dut.u_sync_w2r.d;
     mode = (nwr / 2000) % 4;
     winc <= (nwr < NWORDS) && (rnd100(0) < wprob(mode));
   end
@@ -108,11 +109,11 @@ module tb_async_fifo #(
     end
     if (rempty && !prev_rempty) empty_events = empty_events + 1;
     prev_rempty = rempty;
-    if (popcnt(dut.rgray ^ last_rgray) > 1) begin
+    if (popcnt(dut.u_sync_r2w.d ^ last_rgray) > 1) begin
       gray_viol = gray_viol + 1; errors = errors + 1;
       $display("FAIL: rgray changed >1 bit @%0t", $time);
     end
-    last_rgray = dut.rgray;
+    last_rgray = dut.u_sync_r2w.d;
     rinc <= (rnd100(0) < rprob(mode));
   end
 

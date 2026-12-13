@@ -79,7 +79,9 @@ read latency (AR handshake to RVALID) per clock ratio is in
 `results/bridge_sweep.log`.
 
 ## Limits of this verification
-RTL simulation does not model metastability or timing. The bug-injection study
-(`mutation_results.md`) shows this directly: replacing the Gray pointers with
-binary ones, or the 2-flop synchronizer with one flop, was caught by no
-system-level test. Those two risks need review and a CDC tool, not simulation.
+RTL simulation does not model metastability or timing. Replacing the Gray
+pointers by binary ones passes every functional test (`mutation_results.md`). It
+is caught only by structural checks: that at most one bit of a crossing pointer
+changes per source clock, and that every `sync_2ff` delays by two clocks. Those
+checks verify the structure of the crossing, not that it survives metastability
+at a given frequency, which needs a CDC tool and timing analysis.

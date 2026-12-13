@@ -45,10 +45,19 @@ class axil_env extends uvm_env;
   endfunction
 
   // every transfer that was sent must have been checked
-  function void check_phase(uvm_phase phase);
-    if (!agent.drv.was_reset &&
-        (agent.drv.sent_wr != scb.n_wr || agent.drv.sent_rd != scb.n_rd))
-      `uvm_error("ENV", $sformatf("sent %0d wr / %0d rd but checked %0d / %0d",
+  function void check_counts(string where);
+    if (agent.drv.sent_wr != scb.n_wr || agent.drv.sent_rd != scb.n_rd)
+      `uvm_error("ENV", $sformatf("%s: sent %0d wr / %0d rd but checked %0d / %0d", where,
                  agent.drv.sent_wr, agent.drv.sent_rd, scb.n_wr, scb.n_rd))
+  endfunction
+
+  // after a reset with transfers in flight, those transfers are gone for good
+  function void rebaseline();
+    agent.drv.sent_wr = scb.n_wr;
+    agent.drv.sent_rd = scb.n_rd;
+  endfunction
+
+  function void check_phase(uvm_phase phase);
+    check_counts("end of test");
   endfunction
 endclass

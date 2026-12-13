@@ -15,6 +15,7 @@ class axil_txn extends uvm_sequence_item;
   bit        is_reset;        // marks "a reset happened", not a transfer
   int        order;           // 0 = AW first, 1 = W first, 2 = same cycle
   int        wait_cycles;     // cycles the response waited for READY
+  int        gap_obs;         // cycles since the previous request handshake
 
   `uvm_object_utils(axil_txn)
 

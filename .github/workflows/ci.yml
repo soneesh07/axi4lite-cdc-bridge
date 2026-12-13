@@ -37,8 +37,8 @@ jobs:
         shell: bash
         run: |
           make mutants_icarus | tee build/mutants.log
-          # two injected bugs are known to escape the fast tests; any change here is a regression
-          test "$(grep -c 'NOT CAUGHT' build/mutants.log)" = 2
+          # one injected bug (bridge_aw_msb_lost) is known to escape the fast tests; any change here is a regression
+          test "$(grep -c 'NOT CAUGHT' build/mutants.log)" = 1
 
       - name: Upload logs
         if: always()

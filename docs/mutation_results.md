@@ -11,16 +11,16 @@ the fast Icarus tests on every one (about 10 s in total).
 
 UVM column: tests were run in this order and stopped at the first failure:
 smoke, reg_rw, strobes, error_addr, back_to_back, backpressure,
-reset_midflight, random_long. "None" means all 8 passed.
-Icarus column: which of the Phase 1-4 tests fail
-(sync_blocks, fifo_directed, slave, bridge at equal clocks).
+reset_midflight, ratio_sweep, random_long. "None" means every test passed.
+Icarus column: which of the fast Icarus tests fail (sync_blocks, fifo_directed,
+fifo_bench = the FIFO ratio bench at 5:3, slave, bridge at equal clocks).
 
 | Mutant | What is broken | UVM: first failing test | UVM: what noticed | Icarus tests |
 |---|---|---|---|---|
-| fifo_full_flag | FULL compare skips the pointer-bit inversion | smoke | 5 ms watchdog (design deadlocks) | fifo_directed, bridge |
-| fifo_read_empty | read pointer moves while FIFO is empty | **none** | | fifo_directed |
-| fifo_binary_sync | binary pointers cross the clock domains | **none** | | **none** |
-| sync_one_flop | one synchronizer flop instead of two | **none** | | sync_blocks |
+| fifo_full_flag | FULL compare skips the pointer-bit inversion | smoke | 5 ms watchdog (design deadlocks) | fifo_directed, fifo_bench, bridge |
+| fifo_read_empty | read pointer moves while FIFO is empty | **none** | | fifo_directed, fifo_bench |
+| fifo_binary_sync | binary pointers cross the clock domains | smoke | SVA `a_gray_wptr`, `a_gray_rptr` | fifo_bench |
+| sync_one_flop | one synchronizer flop instead of two | smoke | SVA `a_latency` | sync_blocks |
 | slave_strobe_ignored | WSTRB ignored | strobes | scoreboard | slave, bridge |
 | slave_ro_write_okay | read-only write returns OKAY | reg_rw | scoreboard | slave, bridge |
 | slave_decode_wide | write decode accepts 0x40-0x7F | error_addr | scoreboard | slave, bridge |
@@ -31,29 +31,42 @@ Icarus column: which of the Phase 1-4 tests fail
 | bridge_bresp_okay | BRESP forced to OKAY | reg_rw | scoreboard | bridge |
 | bridge_w_ignores_full | WREADY ignores FIFO full | back_to_back | 5 ms watchdog (response never arrives) | bridge |
 
-UVM runs used Verilator 5.054 with UVM 1.2 sources, on the unmodified design
-all 8 tests pass there. A subset was repeated on Questa, see below.
+Every mutant is caught by at least one test: 12 of 13 by the UVM environment,
+12 of 13 by the fast Icarus tests, and 13 of 13 by the two together.
+
+The UVM results were produced with Verilator 5.054 and the UVM 1.2 sources. Nine
+rows (from `fifo_full_flag` down, except the three changed ones) were run with
+the first version of the testbench; the three rows for `fifo_read_empty`,
+`fifo_binary_sync` and `sync_one_flop` were rerun after the synchronizer checks
+and `test_ratio_sweep` were added. The new checks only add detections.
 
 ## What the results show
-- 10 of 13 bugs were caught by the UVM environment, most of them by the
-  scoreboard. Two were caught only by the watchdog, so a hang is detected, but
-  the failure message does not say why.
-- The directed tests matter. `test_smoke` caught only the deadlock, and
-  `test_reg_rw` (full-strobe writes) cannot see the strobe bug.
-- Three bugs were NOT caught by any UVM test:
-  - `fifo_read_empty` is invisible at system level, because the bridge never
-    reads the FIFO while it is empty. The FIFO unit test catches it.
-  - `sync_one_flop` is caught only by the synchronizer unit test.
-  - `fifo_binary_sync` is caught by nothing. RTL simulation has no
-    metastability, so a binary pointer behaves like a Gray one. This needs a
-    CDC review or a CDC tool.
+- The scoreboard catches most functional bugs; two bugs (a FIFO full flag and a
+  WREADY that ignores FULL) are detected only by the watchdog, which shows that a
+  hang is detected but not why.
+- The directed tests matter. `test_smoke` catches only bugs that stop everything,
+  and `test_reg_rw` (full-strobe writes) cannot see the strobe bug.
+- **A structural check catches what functional tests cannot.** Replacing the
+  Gray pointers by binary ones passes every functional test, because RTL
+  simulation has no metastability. It is caught by checking, on the signals that
+  really cross (the synchronizer inputs, source clock), that at most one bit
+  changes per clock. My first version of this check watched the internal Gray
+  registers instead, and missed the bug; the first UVM version of the check
+  sampled on the wrong clock and gave false failures. Both are described here
+  because the mistake is easy to make. The one-flop synchronizer is caught the
+  same way, by a latency assertion bound into every `sync_2ff`.
+- `fifo_read_empty` escapes every UVM test, and no system-level check could see
+  it: the bridge never reads a FIFO while it is empty, so the bug cannot be
+  observed from outside the FIFO. The FIFO unit tests catch it.
 - The Icarus bridge test misses `bridge_aw_msb_lost` (it never uses a high
   address bit on a write); the UVM random and error-address tests catch it.
+- This still says nothing about real metastability or timing: that needs a CDC
+  tool or static timing analysis.
 
 ## Questa
-`scripts/eda_mutations.bash` repeats 4 of the mutants on Questa 2025.2
-(EDA Playground, UVM 1.2). Run on 2026-12-12; each is caught by the test
-expected from the table above:
+`scripts/eda_mutations.bash` repeats 6 of the mutants on Questa 2025.2
+(EDA Playground, UVM 1.2). The first four were run on 2026-12-12 with the first
+version of the testbench; each is caught by the test expected from the table:
 
 | Mutant | Test | Result |
 |---|---|---|
@@ -61,3 +74,6 @@ expected from the table above:
 | slave_decode_wide | test_error_addr | FAIL, 3 scoreboard mismatches |
 | slave_b_before_w | test_reg_rw | FAIL, 46 simulator errors (assertion "B before AW and W") |
 | bridge_bresp_okay | test_reg_rw | FAIL, 12 scoreboard mismatches |
+
+`fifo_binary_sync` and `sync_one_flop` were added to the script afterwards and
+have not been run on Questa yet.

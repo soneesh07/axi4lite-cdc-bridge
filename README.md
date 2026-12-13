@@ -88,7 +88,7 @@ make sim_all         # unit tests, FIFO ratio sweep, slave test, bridge sweep (a
 make synth           # Yosys: generic gates, iCE40, Xilinx 7-series
 make gate_sim        # simulate the synthesized netlist
 make waves           # re-render the figures above
-make mutants_icarus  # run the fast tests against 13 injected bugs
+make mutants_icarus  # run the fast tests against 13 injected bugs (about 15 s)
 make eda             # collect the UVM files in build/eda for EDA Playground
 ```
 
@@ -98,7 +98,7 @@ Siemens Questa 2025.2 through EDA Playground: paste `build/eda/design.sv` and
 `+UVM_TESTNAME=<test>` (optionally `+TM_PS=<ps> +TS_PS=<ps>` for the clock
 periods). Tests: `test_smoke`, `test_reg_rw`, `test_strobes`, `test_error_addr`,
 `test_back_to_back`, `test_backpressure`, `test_reset_midflight`,
-`test_random_long`.
+`test_random_long`, `test_ratio_sweep` (every sequence at all 8 clock ratios).
 
 ## Results
 All numbers are copied from the logs in [docs/results](docs/results).
@@ -110,7 +110,7 @@ All numbers are copied from the logs in [docs/results](docs/results).
 | Bridge test, 8 clock ratios | 201 checks per ratio, 0 errors |
 | UVM, Questa 2025.2: 8 tests x 3 clock ratios (24 runs) | all pass, 37,005 scoreboard-checked transfers, 0 mismatches, 0 simulator errors |
 | UVM `test_random_long` (10,000 transfers) | 100% of the defined coverage points at all 3 ratios |
-| Bug injection, 13 bugs | 12 detected by at least one test; see below |
+| Bug injection, 13 bugs | all 13 detected by at least one test (12 by UVM, 12 by the fast Icarus tests); see below |
 | Synthesis (Yosys, generic gates) | 4309 cells, 1822 flip-flops, 0 latches |
 | Synthesis (iCE40 / Xilinx 7-series) | 2238 / 1982 cells; iCE40 uses 5 block RAMs |
 | Synthesized netlist, bridge test at 3 clock ratios | passes, same latency and stall counts as the RTL |
@@ -132,26 +132,28 @@ All numbers are copied from the logs in [docs/results](docs/results).
 - **Unit and sweep tests (Icarus):** self-checking, no waveform inspection needed.
 - **UVM environment** (`tb/uvm`): constrained-random transactions, a driver that
   keeps several transfers in flight, a passive monitor, a scoreboard with a
-  register reference model, functional coverage, and 10 SVA properties
-  checked on both sides of the bridge. Reset is also applied while transfers are
+  register reference model, functional coverage, 10 SVA protocol properties
+  checked on both sides of the bridge, and 3 more bound into the FIFOs and
+  synchronizers (Gray pointer, 2-clock latency). Reset is also applied while transfers are
   in flight.
 - **Bug injection** ([docs/mutation_results.md](docs/mutation_results.md)): 13
-  deliberate RTL bugs. 10 were caught by the UVM tests (mostly the scoreboard;
-  two only by a watchdog timeout). 11 were caught by the Icarus tests. Three
-  escaped every UVM test: a FIFO read-while-empty bug (caught by the FIFO unit
-  test), a one-flop synchronizer (caught only by the synchronizer unit test), and
-  binary pointers crossing the clock domains (caught by nothing, see below).
+  deliberate RTL bugs. 12 were caught by the UVM tests (mostly the scoreboard;
+  two only by a watchdog timeout; two by the bound Gray-pointer and
+  synchronizer-latency assertions) and 12 by the fast Icarus tests. One escapes
+  every UVM test: a FIFO read-while-empty bug that cannot be observed from
+  outside the FIFO (the FIFO unit tests catch it). Binary pointers instead of
+  Gray pointers pass every functional test, since simulation has no
+  metastability, and are caught only by the structural assertion.
 
 ### Known limitations
-- RTL simulation has no metastability or timing. The study shows this directly:
-  binary pointers instead of Gray pointers pass every test. Catching that class
-  of bug needs a CDC tool or review. **No CDC tool and no static timing analysis
-  was run**, so there is no Fmax figure and the constraints in
-  [docs/cdc_notes.md](docs/cdc_notes.md) are described, not verified.
+- RTL simulation has no metastability or timing. Binary pointers instead of
+  Gray pointers pass every functional test and are caught only by a structural
+  assertion. **No CDC tool and no static timing analysis was run**, so there is
+  no Fmax figure and the constraints in [docs/cdc_notes.md](docs/cdc_notes.md)
+  are described, not verified.
 - Each UVM test was run with a single random seed.
 - The UVM driver finishes all writes before it starts reads (and the reverse),
   so overlapping reads and writes are not exercised by the UVM tests.
-- Coverage has no clock-ratio cross; the ratio is varied from the command line.
 - UVM runs need a commercial simulator (Questa on EDA Playground was used), so
   CI cannot run them; the logs are in `docs/results/uvm_regression.log`.
 - The slave handles one write and one read at a time; a read and a write to the

@@ -1,23 +1,50 @@
 # Verification
 
-UVM environment in `tb/uvm/`: sequences, driver, monitor, scoreboard with a
-register reference model, functional coverage and 10 SVA properties (on both
-sides of the bridge).
+UVM environment in `tb/uvm/`: sequences, a driver that keeps several transfers
+in flight, a passive monitor, a scoreboard with a register reference model,
+functional coverage, and SVA:
+- 10 protocol properties, instantiated on both sides of the bridge;
+- `a_latency` (bound into every `sync_2ff`): the output is the input from two
+  clocks ago;
+- `a_gray_wptr` and `a_gray_rptr` (bound into every `async_fifo`): the pointer
+  that crosses changes at most one bit per source clock.
+
+## Tests
+`test_smoke`, `test_reg_rw`, `test_strobes`, `test_error_addr`,
+`test_back_to_back`, `test_backpressure`, `test_reset_midflight`,
+`test_random_long`, and `test_ratio_sweep`.
+
+`test_ratio_sweep` runs every directed sequence and every kind of random
+traffic, plus a reset in the middle of traffic, at each of the 8 planned clock
+ratios (1:1, 2:1, 1:2, 5:3, 3:5, 10:1, 1:10, near-equal drift) in one simulation.
+The test changes the clock periods itself. Coverage therefore adds up over the
+ratios, which gives one coverage report for the whole run.
+
+## Coverage
+Coverpoints: transfer kind, register, response, strobe pattern, AW/W order,
+response wait (back-pressure), idle gap before a request, clock ratio.
+Crosses: kind x register, kind x response, kind x wait, kind x register x
+response (impossible combinations ignored), and clock ratio x kind x gap.
 
 ## Running it
 `make eda` collects the files into `build/eda` for EDA Playground (UVM 1.2,
-Siemens Questa). Pick a test with `+UVM_TESTNAME=<test>` and clock periods with
-`+TM_PS=<ps> +TS_PS=<ps>`.
+Siemens Questa). Pick a test with `+UVM_TESTNAME=<test>`, the clock periods with
+`+TM_PS=<ps> +TS_PS=<ps>` and the random seed with `-sv_seed <n>`. The scripts
+`scripts/eda_regression_a.bash`, `_b.bash` and `_c.bash` run the tests over
+several seeds; each is small enough for the time limit of one EDA Playground run.
 
 ## Results
-8 tests x 3 clock ratios (1:1, 1:3 and 3:1 periods), 24 runs: all passed with
-0 scoreboard mismatches and 0 simulator errors. See
-`results/uvm_regression.log`. `test_random_long` (10,000 transfers) and
-`test_reset_midflight` each reached 100% of the defined coverage points.
+- First testbench version, Questa 2025.2 (2026-12-11): 8 tests x 3 clock ratios,
+  24 runs, all passed, 0 mismatches, 0 simulator errors
+  (`results/uvm_regression.log`).
+- Closing round (Verilator 5.054, UVM 1.2 sources): all tests pass with the new
+  checks; `test_ratio_sweep` passes with 3 different seeds, with 0 mismatches,
+  0 assertion failures and 100% of every coverpoint and cross (5,391 checked
+  transfers for the default seed).
+- The closing-round testbench has not been run on Questa yet.
 
 ## What this does not cover
-- Coverage has no clock-ratio cross and no three-way kind/register/response cross.
-- Each test was run with one seed.
 - The driver finishes all writes before starting reads (and the other way
   round), so overlapping reads and writes are not exercised by the UVM tests.
 - RTL simulation does not model metastability or timing.
+- Coverage counts only the bins defined here.

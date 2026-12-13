@@ -4,6 +4,8 @@
 interface axil_if (input logic aclk);
   logic        rst_n;        // reset of the master clock domain (from the DUT)
   logic        rst_req = 0;  // a test sets this to reset the whole design
+  int          tm_ps = 10000; // master clock period, a test may change it
+  int          ts_ps = 10000; // slave clock period, a test may change it
 
   logic        awvalid, awready, wvalid, wready, bvalid, bready;
   logic        arvalid, arready, rvalid, rready;

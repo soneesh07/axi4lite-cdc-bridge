@@ -9,6 +9,8 @@ class axil_monitor extends uvm_monitor;
   bit [3:0]  wsq[$];
   int        awc[$], wc[$];       // cycle of each AW / W handshake
   int cycle, b_wait, r_wait;
+  int last_req = -100;            // cycle of the previous AW / AR handshake
+  int awgq[$], argq[$];           // gap before each AW / AR
 
   function new(string name, uvm_component parent);
     super.new(name, parent);
@@ -35,6 +37,7 @@ class axil_monitor extends uvm_monitor;
         end
         in_reset = 1;
         awq.delete(); arq.delete(); wdq.delete(); wsq.delete(); awc.delete(); wc.delete();
+        awgq.delete(); argq.delete(); last_req = cycle - 100;
         b_wait = 0; r_wait = 0;
         continue;
       end
@@ -43,6 +46,8 @@ class axil_monitor extends uvm_monitor;
       if (vif.mon_cb.awvalid && vif.mon_cb.awready) begin
         awq.push_back(vif.mon_cb.awaddr);
         awc.push_back(cycle);
+        awgq.push_back(cycle - last_req);
+        last_req = cycle;
       end
       if (vif.mon_cb.wvalid && vif.mon_cb.wready) begin
         wdq.push_back(vif.mon_cb.wdata);
@@ -50,7 +55,11 @@ class axil_monitor extends uvm_monitor;
         wc.push_back(cycle);
       end
       if (vif.mon_cb.arvalid && vif.mon_cb.arready)
-        arq.push_back(vif.mon_cb.araddr);
+        begin
+          arq.push_back(vif.mon_cb.araddr);
+          argq.push_back(cycle - last_req);
+          last_req = cycle;
+        end
 
       if (vif.mon_cb.bvalid && !vif.mon_cb.bready) b_wait++;
       if (vif.mon_cb.bvalid && vif.mon_cb.bready) begin
@@ -68,6 +77,7 @@ class axil_monitor extends uvm_monitor;
           t.order = (a < w) ? 0 : (w < a) ? 1 : 2;
           t.resp = vif.mon_cb.bresp;
           t.wait_cycles = b_wait;
+          t.gap_obs = awgq.pop_front();
           ap.write(t);
         end
         b_wait = 0;
@@ -84,6 +94,7 @@ class axil_monitor extends uvm_monitor;
           t.rdata = vif.mon_cb.rdata;
           t.resp = vif.mon_cb.rresp;
           t.wait_cycles = r_wait;
+          t.gap_obs = argq.pop_front();
           ap.write(t);
         end
         r_wait = 0;

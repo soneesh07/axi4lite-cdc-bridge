@@ -11,7 +11,6 @@ module tb_top;
   logic aclk = 0;
   logic s_clk = 0;
   logic por_n = 1;
-  realtime tm_half, ts_half;
 
   axil_if vif (.aclk(aclk));
   wire arst_n = por_n && !vif.rst_req;
@@ -83,14 +82,14 @@ module tb_top;
   initial begin
     void'($value$plusargs("TM_PS=%d", tm_ps));
     void'($value$plusargs("TS_PS=%d", ts_ps));
-    tm_half = tm_ps / 2000.0;
-    ts_half = ts_ps / 2000.0;
+    vif.tm_ps = tm_ps;
+    vif.ts_ps = ts_ps;
     $display("clock periods: master %0d ps, slave %0d ps", tm_ps, ts_ps);
     fork
-      forever #(tm_half) aclk = ~aclk;
+      forever begin #(vif.tm_ps / 2000.0); aclk = ~aclk; end
       begin
         #2.5;                      // phase offset
-        forever #(ts_half) s_clk = ~s_clk;
+        forever begin #(vif.ts_ps / 2000.0); s_clk = ~s_clk; end
       end
       begin
         #1 por_n = 0;
