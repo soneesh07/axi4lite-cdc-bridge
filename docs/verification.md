@@ -56,7 +56,7 @@ kind x overlap (a transfer of the other kind was in flight at the same time).
 `make eda` collects the files into `build/eda` for EDA Playground (UVM 1.2,
 Siemens Questa). Pick a test with `+UVM_TESTNAME=<test>`, the clock periods with
 `+TM_PS=<ps> +TS_PS=<ps>` and the random seed with `-sv_seed <n>`. The scripts
-`scripts/eda_regression_a.bash`, `_b.bash` and `_c.bash` run the tests over
+`scripts/eda_regression_a.bash`, `_a2.bash`, `_b.bash` and `_c.bash` run the tests over
 several seeds; each is small enough for the time limit of one EDA Playground run.
 
 ## Results
@@ -78,17 +78,19 @@ several seeds; each is small enough for the time limit of one EDA Playground run
   time limit). Part A was cut off after 9 runs; the missing `test_reset_midflight` seed 3 and the
   merged coverage were run separately (file `_A2`).
 
-- Overlapping reads and writes (2026-12-14, Verilator 5.054, UVM 1.2 sources): the
-  new driver rule and `test_overlap` pass with seeds 1 and 3 (142 of 171 and 149 of 171
-  transfers overlapped, 0 mismatches, 0 assertion failures). `test_ratio_sweep`, which now
-  includes the overlap sequence at every ratio, passes with 6,744 checked transfers,
-  1,174 of them overlapped, 0 mismatches and 100% of every coverpoint and cross. The
-  seven older tests pass on the new driver. The new bug `slave_rw_conflict` is caught only
-  by `test_overlap` (`mutation_results.md`).
-- **Not yet run on Questa:** everything in the previous bullet. The Questa results above
-  were made with the driver that did not overlap reads and writes. To rerun, use
-  `scripts/eda_regression_a.bash`, `_b.bash`, `_c.bash` (which now includes `test_overlap`)
-  and `scripts/eda_mutations.bash` (which now includes `slave_rw_conflict`).
+- Driver with overlapping reads and writes, Questa 2025.2 (2026-12-14): 31 runs, all passed,
+  64,487 scoreboard-checked transfers, 0 mismatches, 0 simulator errors
+  (`test_ratio_sweep` seeds 1-4; `test_random_long` and `test_reset_midflight` seeds 1-3;
+  `test_smoke`, `test_reg_rw`, `test_strobes`, `test_error_addr`, `test_back_to_back`,
+  `test_backpressure` and `test_overlap` seeds 1-3). `test_overlap` seed 1: 150 of 171 checked
+  transfers overlapped one of the other kind. `test_ratio_sweep` seed 1: 1,176 of 6,753, with
+  100% of every coverpoint and cross (`cp_overlap`, `x_kind_overlap` included). The single-ratio
+  tests reach 38-88% because the clock-ratio bins need the sweep; `test_random_long` and
+  `test_reset_midflight` dropped from 86.54% to 81.67% because the new overlap bin is out of
+  their reach. Logs: `results/uvm_regression_questa_2026-12-14_*.log` (part A was cut off by
+  the EDA Playground time limit after 8 runs; reset seeds 2 and 3 and the coverage and
+  overlap counts are in `_A2`). The bug `slave_rw_conflict` is caught by `test_overlap`
+  (`mutation_results.md`).
 
 ## What this does not cover
 - Overlapped reads and writes never use the same register in the same period, by

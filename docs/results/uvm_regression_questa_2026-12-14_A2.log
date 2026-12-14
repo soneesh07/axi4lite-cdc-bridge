@@ -1,0 +1,17 @@
+[2026-12-14 09:13:25 UTC] chmod +x run.bash; sed -i -e 's/\r//g' run.bash; ./run.bash  
+test_reset_midflight seed 2 | PASS test_reset_midflight | writes=301 reads=260 mismatches=0 | functional coverage = 81.67% | Errors: 0
+test_reset_midflight seed 3 | PASS test_reset_midflight | writes=246 reads=315 mismatches=0 | functional coverage = 81.67% | Errors: 0
+== test_overlap seed 1
+UVM_INFO axil_coverage.svh(97) @ 6755000: uvm_test_top.env.cov [COV] functional coverage = 87.94%
+UVM_INFO axil_coverage.svh(98) @ 6755000: uvm_test_top.env.cov [COVREP] cp_kind=100.00 cp_reg=100.00 cp_resp=100.00 cp_strb=100.00 cp_order=100.00 cp_wait=100.00 cp_gap=100.00 cp_ratio=12.50 cp_overlap=100.00
+UVM_INFO axil_coverage.svh(102) @ 6755000: uvm_test_top.env.cov [COVREP] x_kind_reg=97.06 x_kind_resp=100.00 x_kind_reg_resp=97.06 x_kind_wait=100.00 x_ratio_traffic=12.50 x_kind_overlap=100.00
+UVM_INFO axil_scoreboard.svh(75) @ 6755000: uvm_test_top.env.scb [SCB] writes=89 reads=82 mismatches=0 overlapped=150
+[COV]     1
+[COVREP]     2
+== test_ratio_sweep seed 1
+UVM_INFO axil_coverage.svh(97) @ 1380213000: uvm_test_top.env.cov [COV] functional coverage = 100.00%
+UVM_INFO axil_coverage.svh(98) @ 1380213000: uvm_test_top.env.cov [COVREP] cp_kind=100.00 cp_reg=100.00 cp_resp=100.00 cp_strb=100.00 cp_order=100.00 cp_wait=100.00 cp_gap=100.00 cp_ratio=100.00 cp_overlap=100.00
+UVM_INFO axil_coverage.svh(102) @ 1380213000: uvm_test_top.env.cov [COVREP] x_kind_reg=100.00 x_kind_resp=100.00 x_kind_reg_resp=100.00 x_kind_wait=100.00 x_ratio_traffic=100.00 x_kind_overlap=100.00
+UVM_INFO axil_scoreboard.svh(75) @ 1380213000: uvm_test_top.env.scb [SCB] writes=3359 reads=3394 mismatches=0 overlapped=1176
+[COV]     1
+[COVREP]     2

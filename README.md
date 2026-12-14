@@ -111,7 +111,8 @@ All numbers are copied from the logs in [docs/results](docs/results).
 | Bridge test, 8 clock ratios | 201 checks per ratio, 0 errors |
 | UVM, Questa 2025.2, first testbench version (2026-12-11): 8 tests x 3 clock ratios (24 runs) | all pass, 37,005 scoreboard-checked transfers, 0 mismatches, 0 simulator errors |
 | UVM, Questa 2025.2, final testbench (2026-12-13): 9 tests, 28 runs with seeds 1-3 (1-4 for `test_ratio_sweep`) | all pass, 58,489 scoreboard-checked transfers, 0 mismatches, 0 simulator errors |
-| UVM with reads and writes overlapping (Verilator 5.054, 2026-12-14): `test_overlap` and `test_ratio_sweep` | pass, 0 mismatches; the sweep checked 6,744 transfers, 1,174 of them overlapped, 100% of every coverpoint and cross. **Not yet run on Questa** |
+| UVM, Questa 2025.2, driver with overlapping reads and writes (2026-12-14): 10 tests, 31 runs with seeds 1-3 (1-4 for `test_ratio_sweep`) | all pass, 64,487 scoreboard-checked transfers, 0 mismatches, 0 simulator errors |
+| UVM overlap, Questa: `test_overlap` seed 1 and `test_ratio_sweep` seed 1 | 150 of 171 and 1,176 of 6,753 transfers had a transfer of the other kind in flight; the sweep reached 100% of every coverpoint and cross |
 | UVM `test_ratio_sweep` (all 8 clock ratios in one run), 4 seeds, Questa | 100% of every coverpoint and cross on each seed |
 | UVM `test_random_long` (10,000 transfers) and `test_reset_midflight`, one clock ratio, 3 seeds | 86.54% of the defined coverage points: the clock-ratio bins cannot be reached at a single ratio |
 | Bug injection, 14 bugs | all 14 detected by at least one test (13 by UVM, 12 by the fast Icarus tests); see below |
@@ -162,11 +163,10 @@ All numbers are copied from the logs in [docs/results](docs/results).
   are described, not verified.
 - UVM seeds: 3 seeds per test on Questa (4 for `test_ratio_sweep`). `test_smoke`, `test_reg_rw`,
   `test_strobes` and `test_error_addr` are mostly directed, so their transfer counts barely change with the seed.
-- Coverage reaches 100% only in `test_ratio_sweep`; the single-ratio tests stop at 36-87% by design.
+- Coverage reaches 100% only in `test_ratio_sweep`; the single-ratio tests stop at 38-88% by design.
 - Overlapping reads and writes in the UVM tests use different registers, so that
   the expected data is exact; a read and a write to the same register in flight
-  together are not checked. The overlap-capable driver has run in Verilator only,
-  not yet on Questa.
+  together are not checked.
 - UVM runs need a commercial simulator (Questa on EDA Playground was used), so
   CI cannot run them; the logs are in `docs/results/uvm_regression.log`.
 - The slave handles one write and one read at a time; a read and a write to the

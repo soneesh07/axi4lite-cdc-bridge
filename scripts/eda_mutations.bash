@@ -1,5 +1,6 @@
 #!/bin/bash
-# Repeat 7 bug-injection results on Questa (EDA Playground). Paste as run.bash.
+# Repeat 5 of the 7 bug-injection results on Questa (EDA Playground). Paste as run.bash.
+# The last two mutants are in eda_mutations_b.bash (one run is too long for the time limit).
 # Each broken copy of design.sv is built, and only the test that should catch it is run.
 cp design.sv design.orig
 
@@ -40,15 +41,5 @@ cat > m.sed <<'EOS'
 s|\.d(rgray), \.q(wq2_rgray)|.d(rbin), .q(wq2_rgray)|;s|\.d(wgray), \.q(rq2_wgray)|.d(wbin), .q(rq2_wgray)|;s|(wgray_next == {~wq2_rgray\[ADDR_WIDTH:ADDR_WIDTH-1\],|(wbin_next == {~wq2_rgray[ADDR_WIDTH],|;s|wq2_rgray\[ADDR_WIDTH-2:0\]});|wq2_rgray[ADDR_WIDTH-1:0]});|;s|(rgray_next == rq2_wgray)|(rbin_next == rq2_wgray)|
 EOS
 run_mutant fifo_binary_sync test_smoke
-
-cat > m.sed <<'EOS'
-s|assign q = sync_ff2;|assign q = sync_ff1;|
-EOS
-run_mutant sync_one_flop test_smoke
-
-cat > m.sed <<'EOS'
-s|rdata  <= rd_in_map ? rd_value : 32'b0;|rdata  <= (aw_held \&\& w_held) ? wdata_q : (rd_in_map ? rd_value : 32'b0);|
-EOS
-run_mutant slave_rw_conflict test_overlap
 
 cp design.orig design.sv
