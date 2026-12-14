@@ -115,3 +115,55 @@ class axil_random_seq extends axil_base_seq;
     end
   endtask
 endclass
+
+// Reads and writes in flight together. Writes only touch CTRL, DATA, SCRATCH,
+// GEN0-3, the read-only registers (SLVERR) and unmapped addresses. Reads only
+// touch ID, GEN4-8 and unmapped addresses. The two kinds never share a
+// register, so every read returns the same data whatever the timing. Registers
+// that change with every write or error (COUNT, STATUS, W1C) are read only
+// after the mixed traffic has drained.
+class axil_overlap_seq extends axil_base_seq;
+  `uvm_object_utils(axil_overlap_seq)
+  int n = 150;
+  function new(string name = "axil_overlap_seq");
+    super.new(name);
+  endfunction
+
+  task send_flagged(bit is_write, bit [31:0] addr);
+    axil_txn t = axil_txn::type_id::create("t");
+    start_item(t);
+    if (!t.randomize()) `uvm_fatal("SEQ", "randomize failed")
+    t.is_write = is_write;
+    t.addr = addr;
+    t.overlap_ok = 1;
+    finish_item(t);
+  endtask
+
+  task body();
+    int wr_regs[7] = '{0, 2, 3, 7, 8, 9, 10};
+    int ro_regs[3] = '{1, 4, 5};
+    int rd_regs[6] = '{4, 11, 12, 13, 14, 15};
+    bit [31:0] unmapped[4] = '{32'h40, 32'h100, 32'h8000_0000, 32'hFFFF_FFFC};
+    int pick;
+
+    // 1. values for the registers that will be read while writes are running
+    for (int r = 11; r <= 15; r++) wr(r * 4, $urandom());
+
+    // 2. mixed traffic
+    for (int i = 0; i < n; i++) begin
+      if ($urandom_range(1)) begin                       // a write
+        pick = $urandom_range(99);
+        if (pick < 70)      send_flagged(1, wr_regs[$urandom_range(6)] * 4);
+        else if (pick < 85) send_flagged(1, ro_regs[$urandom_range(2)] * 4);
+        else                send_flagged(1, unmapped[$urandom_range(3)]);
+      end else begin                                     // a read
+        pick = $urandom_range(99);
+        if (pick < 85) send_flagged(0, rd_regs[$urandom_range(5)] * 4);
+        else           send_flagged(0, unmapped[$urandom_range(3)]);
+      end
+    end
+
+    // 3. everything again, once it has drained
+    for (int r = 0; r < 16; r++) rd(r * 4);
+  endtask
+endclass

@@ -1,17 +1,17 @@
 # Bug-injection results
 
-13 deliberate bugs ("mutants") were put into the RTL one at a time, using
+14 deliberate bugs ("mutants") were put into the RTL one at a time, using
 `scripts/mutations.tsv` and `scripts/mutate.sh`. The question for each: does
 the verification catch it, and what catches it first?
 
 `scripts/mutate.sh list` shows all mutants. `scripts/mutant_icarus.sh all` runs
-the fast Icarus tests on every one (about 10 s in total).
+the fast Icarus tests on every one (about 15 s in total).
 
 ## Results
 
 UVM column: tests were run in this order and stopped at the first failure:
 smoke, reg_rw, strobes, error_addr, back_to_back, backpressure,
-reset_midflight, ratio_sweep, random_long. "None" means every test passed.
+reset_midflight, overlap, ratio_sweep, random_long. "None" means every test passed.
 Icarus column: which of the fast Icarus tests fail (sync_blocks, fifo_directed,
 fifo_bench = the FIFO ratio bench at 5:3, slave, bridge at equal clocks).
 
@@ -30,9 +30,16 @@ fifo_bench = the FIFO ratio bench at 5:3, slave, bridge at equal clocks).
 | bridge_aw_msb_lost | AWADDR bit 31 lost in AW FIFO | error_addr | scoreboard | **none** |
 | bridge_bresp_okay | BRESP forced to OKAY | reg_rw | scoreboard | bridge |
 | bridge_w_ignores_full | WREADY ignores FIFO full | back_to_back | 5 ms watchdog (response never arrives) | bridge |
+| slave_rw_conflict | a read returns the pending write data while a write is in progress | **overlap** | scoreboard (14 data mismatches) | **none** |
 
-Every mutant is caught by at least one test: 12 of 13 by the UVM environment,
-12 of 13 by the fast Icarus tests, and 13 of 13 by the two together.
+Every mutant is caught by at least one test: 13 of 14 by the UVM environment,
+12 of 14 by the fast Icarus tests, and 14 of 14 by the two together.
+
+`slave_rw_conflict` was added together with overlapping reads and writes in the
+UVM driver (2026-12-14). It passes all seven older UVM tests and is caught only
+by `test_overlap` (and therefore by `test_ratio_sweep`, which includes it): no
+test before that ever had a read and a write in flight at the same time.
+Verilator 5.054 run; not yet run on Questa.
 
 The UVM results were produced with Verilator 5.054 and the UVM 1.2 sources. Nine
 rows (from `fifo_full_flag` down, except the three changed ones) were run with

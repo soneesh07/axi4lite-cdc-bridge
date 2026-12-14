@@ -1,5 +1,5 @@
 #!/bin/bash
-# Part C: the two traffic tests with 3 seeds.
+# Part C: the traffic tests and the read/write overlap test with 3 seeds.
 # Paste into run.bash on EDA Playground (Questa, UVM 1.2). Build once, then run each test and seed.
 qrun -batch -access=rw+/. -uvmhome uvm-1.2 -timescale 1ns/1ns -mfcu design.sv testbench.sv \
      -voptargs="+acc=npr" +UVM_TESTNAME=test_smoke -do "run -all; exit" > build.log 2>&1 || { cat build.log; exit 1; }
@@ -16,7 +16,7 @@ run_test() {   # test seed
   case "$res" in PASS*) [ "$err" = "Errors: 0" ] && ok=$((ok + 1));; esac
   case "$res" in PASS*) ;; *) tail -15 run.log;; esac
 }
-for t in test_back_to_back test_backpressure; do
+for t in test_back_to_back test_backpressure test_overlap; do
   for seed in 1 2 3; do echo -n "$t "; run_test $t $seed; done
 done
 echo "passed $ok of $total runs"

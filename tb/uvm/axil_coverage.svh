@@ -56,6 +56,10 @@ class axil_coverage extends uvm_subscriber #(axil_txn);
       bins r3_5 = {4};   bins r10_1 = {5}; bins r1_10 = {6}; bins drift = {7};
     }
     x_ratio_traffic: cross cp_ratio, cp_kind, cp_gap;
+
+    // was a transfer of the other kind in flight at the same time?
+    cp_overlap: coverpoint tr.overlapped { bins alone = {0}; bins overlapped = {1}; }
+    x_kind_overlap: cross cp_kind, cp_overlap;
   endgroup
 
   function new(string name, uvm_component parent);
@@ -91,12 +95,12 @@ class axil_coverage extends uvm_subscriber #(axil_txn);
 
   function void report_phase(uvm_phase phase);
     `uvm_info("COV", $sformatf("functional coverage = %0.2f%%", cg.get_inst_coverage()), UVM_NONE)
-    `uvm_info("COVREP", $sformatf("cp_kind=%0.2f cp_reg=%0.2f cp_resp=%0.2f cp_strb=%0.2f cp_order=%0.2f cp_wait=%0.2f cp_gap=%0.2f cp_ratio=%0.2f",
+    `uvm_info("COVREP", $sformatf("cp_kind=%0.2f cp_reg=%0.2f cp_resp=%0.2f cp_strb=%0.2f cp_order=%0.2f cp_wait=%0.2f cp_gap=%0.2f cp_ratio=%0.2f cp_overlap=%0.2f",
       cg.cp_kind.get_inst_coverage(), cg.cp_reg.get_inst_coverage(), cg.cp_resp.get_inst_coverage(),
       cg.cp_strb.get_inst_coverage(), cg.cp_order.get_inst_coverage(), cg.cp_wait.get_inst_coverage(),
-      cg.cp_gap.get_inst_coverage(), cg.cp_ratio.get_inst_coverage()), UVM_NONE)
-    `uvm_info("COVREP", $sformatf("x_kind_reg=%0.2f x_kind_resp=%0.2f x_kind_reg_resp=%0.2f x_kind_wait=%0.2f x_ratio_traffic=%0.2f",
+      cg.cp_gap.get_inst_coverage(), cg.cp_ratio.get_inst_coverage(), cg.cp_overlap.get_inst_coverage()), UVM_NONE)
+    `uvm_info("COVREP", $sformatf("x_kind_reg=%0.2f x_kind_resp=%0.2f x_kind_reg_resp=%0.2f x_kind_wait=%0.2f x_ratio_traffic=%0.2f x_kind_overlap=%0.2f",
       cg.x_kind_reg.get_inst_coverage(), cg.x_kind_resp.get_inst_coverage(), cg.x_kind_reg_resp.get_inst_coverage(),
-      cg.x_kind_wait.get_inst_coverage(), cg.x_ratio_traffic.get_inst_coverage()), UVM_NONE)
+      cg.x_kind_wait.get_inst_coverage(), cg.x_ratio_traffic.get_inst_coverage(), cg.x_kind_overlap.get_inst_coverage()), UVM_NONE)
   endfunction
 endclass

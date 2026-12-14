@@ -1,5 +1,5 @@
 #!/bin/bash
-# Repeat 6 bug-injection results on Questa (EDA Playground). Paste as run.bash.
+# Repeat 7 bug-injection results on Questa (EDA Playground). Paste as run.bash.
 # Each broken copy of design.sv is built, and only the test that should catch it is run.
 cp design.sv design.orig
 
@@ -45,5 +45,10 @@ cat > m.sed <<'EOS'
 s|assign q = sync_ff2;|assign q = sync_ff1;|
 EOS
 run_mutant sync_one_flop test_smoke
+
+cat > m.sed <<'EOS'
+s|rdata  <= rd_in_map ? rd_value : 32'b0;|rdata  <= (aw_held \&\& w_held) ? wdata_q : (rd_in_map ? rd_value : 32'b0);|
+EOS
+run_mutant slave_rw_conflict test_overlap
 
 cp design.orig design.sv

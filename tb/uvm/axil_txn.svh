@@ -8,6 +8,7 @@ class axil_txn extends uvm_sequence_item;
   rand int unsigned w_dly;    // cycles before WVALID
   rand int unsigned rsp_dly;  // cycles before BREADY / RREADY
   rand int unsigned gap;      // idle cycles before this transfer is started
+  bit overlap_ok;             // set by a sequence: may run while the other kind is in flight
 
   // filled in by the monitor
   bit [31:0] rdata;
@@ -16,6 +17,7 @@ class axil_txn extends uvm_sequence_item;
   int        order;           // 0 = AW first, 1 = W first, 2 = same cycle
   int        wait_cycles;     // cycles the response waited for READY
   int        gap_obs;         // cycles since the previous request handshake
+  bit        overlapped;      // a read and a write were in flight together
 
   `uvm_object_utils(axil_txn)
 

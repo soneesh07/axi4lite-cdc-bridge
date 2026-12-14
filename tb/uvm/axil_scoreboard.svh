@@ -5,7 +5,7 @@ class axil_scoreboard extends uvm_subscriber #(axil_txn);
   bit [31:0] regs[16];
   bit [31:0] count;
   bit [1:0]  err;
-  int n_wr, n_rd, n_bad;
+  int n_wr, n_rd, n_bad, n_ovl;   // n_ovl: transfers that overlapped one of the other kind
 
   function new(string name, uvm_component parent);
     super.new(name, parent);
@@ -28,6 +28,8 @@ class axil_scoreboard extends uvm_subscriber #(axil_txn);
       reset_model();
       return;
     end
+
+    if (t.overlapped) n_ovl++;
 
     if (t.is_write) begin
       n_wr++;
@@ -70,7 +72,7 @@ class axil_scoreboard extends uvm_subscriber #(axil_txn);
   endfunction
 
   function void report_phase(uvm_phase phase);
-    `uvm_info("SCB", $sformatf("writes=%0d reads=%0d mismatches=%0d", n_wr, n_rd, n_bad), UVM_NONE)
+    `uvm_info("SCB", $sformatf("writes=%0d reads=%0d mismatches=%0d overlapped=%0d", n_wr, n_rd, n_bad, n_ovl), UVM_NONE)
     if (n_wr + n_rd == 0)
       `uvm_error("SCB", "no transfers were checked")
   endfunction

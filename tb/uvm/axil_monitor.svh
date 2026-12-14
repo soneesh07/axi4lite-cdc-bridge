@@ -11,6 +11,7 @@ class axil_monitor extends uvm_monitor;
   int cycle, b_wait, r_wait;
   int last_req = -100;            // cycle of the previous AW / AR handshake
   int awgq[$], argq[$];           // gap before each AW / AR
+  bit awov[$], arov[$];           // a transfer of the other kind was in flight
 
   function new(string name, uvm_component parent);
     super.new(name, parent);
@@ -37,7 +38,7 @@ class axil_monitor extends uvm_monitor;
         end
         in_reset = 1;
         awq.delete(); arq.delete(); wdq.delete(); wsq.delete(); awc.delete(); wc.delete();
-        awgq.delete(); argq.delete(); last_req = cycle - 100;
+        awgq.delete(); argq.delete(); awov.delete(); arov.delete(); last_req = cycle - 100;
         b_wait = 0; r_wait = 0;
         continue;
       end
@@ -47,6 +48,8 @@ class axil_monitor extends uvm_monitor;
         awq.push_back(vif.mon_cb.awaddr);
         awc.push_back(cycle);
         awgq.push_back(cycle - last_req);
+        awov.push_back(arq.size() > 0);
+        foreach (arov[k]) if (awq.size() > 0) arov[k] = 1;   // reads already in flight now overlap this write
         last_req = cycle;
       end
       if (vif.mon_cb.wvalid && vif.mon_cb.wready) begin
@@ -58,6 +61,8 @@ class axil_monitor extends uvm_monitor;
         begin
           arq.push_back(vif.mon_cb.araddr);
           argq.push_back(cycle - last_req);
+          arov.push_back(awq.size() > 0);
+          if (awq.size() > 0) foreach (awov[k]) awov[k] = 1;
           last_req = cycle;
         end
 
@@ -78,6 +83,7 @@ class axil_monitor extends uvm_monitor;
           t.resp = vif.mon_cb.bresp;
           t.wait_cycles = b_wait;
           t.gap_obs = awgq.pop_front();
+          t.overlapped = awov.pop_front();
           ap.write(t);
         end
         b_wait = 0;
@@ -95,6 +101,7 @@ class axil_monitor extends uvm_monitor;
           t.resp = vif.mon_cb.rresp;
           t.wait_cycles = r_wait;
           t.gap_obs = argq.pop_front();
+          t.overlapped = arov.pop_front();
           ap.write(t);
         end
         r_wait = 0;

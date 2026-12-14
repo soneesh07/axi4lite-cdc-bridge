@@ -12,3 +12,4 @@ slave_rvalid_drops	axil_regfile_slave.sv	RVALID drops after one cycle even when 
 bridge_aw_msb_lost	axil_cdc_bridge.sv	AWADDR bit 31 is lost on the way through the AW FIFO	s|\.wdata({m_awprot, m_awaddr}), \.wfull(aw_full),|.wdata({m_awprot, 1'b0, m_awaddr[ADDR_WIDTH-2:0]}), .wfull(aw_full),|
 bridge_bresp_okay	axil_cdc_bridge.sv	BRESP is tied to OKAY in the B FIFO	s|\.wdata(s_bresp), \.wfull(b_full),|.wdata(2'b00), .wfull(b_full),|
 bridge_w_ignores_full	axil_cdc_bridge.sv	WREADY ignores the W FIFO full flag	s|assign m_wready = m_rst_n \&\& !w_full;|assign m_wready = m_rst_n;|
+slave_rw_conflict	axil_regfile_slave.sv	a read returns the pending write data while a write is in progress	s|rdata  <= rd_in_map ? rd_value : 32'b0;|rdata  <= (aw_held \&\& w_held) ? wdata_q : (rd_in_map ? rd_value : 32'b0);|

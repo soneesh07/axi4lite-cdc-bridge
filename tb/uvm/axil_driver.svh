@@ -1,6 +1,9 @@
 // Cycle-based master driver. Several writes (or several reads) can be in
-// flight. It waits for all of them before switching between reads and writes,
-// so the scoreboard knows the exact order the slave saw.
+// flight. By default it waits for all of them before switching between reads
+// and writes, so the scoreboard knows the exact order the slave saw. A transfer
+// flagged overlap_ok may run while the other kind is in flight, but only
+// together with other flagged transfers: the sequence that sets the flag keeps
+// the registers of the two kinds apart, so the expected data stays exact.
 class axil_driver extends uvm_driver #(axil_txn);
   `uvm_component_utils(axil_driver)
 
@@ -11,7 +14,7 @@ class axil_driver extends uvm_driver #(axil_txn);
 
   protected axil_txn pending;
   protected axil_txn aw_q[$], w_q[$], b_q[$], ar_q[$], r_q[$];
-  protected bit kind;
+  protected int out_plain[2], out_flag[2];   // transfers in flight: [0] reads, [1] writes
   protected bit aw_on, w_on, ar_on, b_rdy, r_rdy;
   protected int aw_cnt, w_cnt, ar_cnt, b_cnt, r_cnt, gap_cnt;
 
@@ -34,6 +37,19 @@ class axil_driver extends uvm_driver #(axil_txn);
     aw_on = 0; w_on = 0; ar_on = 0; b_rdy = 0; r_rdy = 0;
     aw_cnt = 0; w_cnt = 0; ar_cnt = 0; b_cnt = 0; r_cnt = 0; gap_cnt = 0;
     outstanding = 0;
+    out_plain[0] = 0; out_plain[1] = 0; out_flag[0] = 0; out_flag[1] = 0;
+  endfunction
+
+  // may this transfer start now?
+  protected function bit can_dispatch(axil_txn t);
+    int other = t.is_write ? 0 : 1;
+    return (out_plain[other] == 0) && (t.overlap_ok || out_flag[other] == 0);
+  endfunction
+
+  protected function void finished(axil_txn t);
+    int k = t.is_write ? 1 : 0;
+    if (t.overlap_ok) out_flag[k]--; else out_plain[k]--;
+    outstanding--;
   endfunction
 
   protected task drive_outputs();
@@ -59,8 +75,8 @@ class axil_driver extends uvm_driver #(axil_txn);
       if (aw_on && vif.drv_cb.awready) aw_on = 0;
       if (w_on  && vif.drv_cb.wready)  w_on = 0;
       if (ar_on && vif.drv_cb.arready) ar_on = 0;
-      if (b_rdy && vif.drv_cb.bvalid) begin b_rdy = 0; b_cnt = 0; void'(b_q.pop_front()); outstanding--; end
-      if (r_rdy && vif.drv_cb.rvalid) begin r_rdy = 0; r_cnt = 0; void'(r_q.pop_front()); outstanding--; end
+      if (b_rdy && vif.drv_cb.bvalid) begin b_rdy = 0; b_cnt = 0; finished(b_q.pop_front()); end
+      if (r_rdy && vif.drv_cb.rvalid) begin r_rdy = 0; r_cnt = 0; finished(r_q.pop_front()); end
 
       // take the next item from the sequencer
       if (pending == null) begin
@@ -76,16 +92,18 @@ class axil_driver extends uvm_driver #(axil_txn);
       if (pending != null) begin
         if (gap_cnt > 0)
           gap_cnt--;
-        else if ((outstanding == 0 || pending.is_write == kind) &&
+        else if (can_dispatch(pending) &&
                  aw_q.size() < 2 && w_q.size() < 2 && ar_q.size() < 2) begin
-          kind = pending.is_write;
-          if (kind) begin
+          if (pending.is_write) begin
             aw_q.push_back(pending); w_q.push_back(pending); b_q.push_back(pending);
+            sent_wr++;
           end else begin
             ar_q.push_back(pending); r_q.push_back(pending);
+            sent_rd++;
           end
+          if (pending.overlap_ok) out_flag[pending.is_write ? 1 : 0]++;
+          else                    out_plain[pending.is_write ? 1 : 0]++;
           outstanding++;
-          if (kind) sent_wr++; else sent_rd++;
           pending = null;
         end
       end

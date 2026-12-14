@@ -90,6 +90,7 @@ endclass
 `AXIL_SEQ_TEST(test_reg_rw, axil_reg_rw_seq)
 `AXIL_SEQ_TEST(test_strobes, axil_strobe_seq)
 `AXIL_SEQ_TEST(test_error_addr, axil_error_seq)
+`AXIL_SEQ_TEST(test_overlap, axil_overlap_seq)
 
 class test_back_to_back extends axil_base_test;
   `uvm_component_utils(test_back_to_back)
@@ -160,12 +161,14 @@ class test_ratio_sweep extends axil_base_test;
       axil_reg_rw_seq reg_rw = axil_reg_rw_seq::type_id::create("reg_rw");
       axil_strobe_seq strobe = axil_strobe_seq::type_id::create("strobe");
       axil_error_seq  err    = axil_error_seq::type_id::create("err");
+      axil_overlap_seq ov    = axil_overlap_seq::type_id::create("ov");
       `uvm_info("SWEEP", $sformatf("ratio %0d: master %0d ps, slave %0d ps", i, tm[i], ts[i]), UVM_NONE)
       set_ratio(tm[i], ts[i]);
       smoke.start(env.agent.sqr);
       reg_rw.start(env.agent.sqr);
       strobe.start(env.agent.sqr);
       err.start(env.agent.sqr);
+      ov.start(env.agent.sqr);
       run_random(120, 1);   // back-to-back
       run_random(60, 2);    // slow B and R
       run_random(150, 0);   // fully random

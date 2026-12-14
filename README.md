@@ -7,7 +7,7 @@ second, unrelated clock domain through a bridge made of five asynchronous FIFOs
 (one per AXI channel). The FIFOs use Gray-coded pointers, 2-flop synchronizers
 and per-domain reset synchronizers. The design is checked with self-checking
 Verilog/SystemVerilog tests (Icarus, Verilator), a UVM environment with SVA and
-functional coverage (Questa), a bug-injection study (13 bugs), and a Yosys
+functional coverage (Questa), a bug-injection study (14 bugs), and a Yosys
 synthesis run.
 
 ```mermaid
@@ -88,7 +88,7 @@ make sim_all         # unit tests, FIFO ratio sweep, slave test, bridge sweep (a
 make synth           # Yosys: generic gates, iCE40, Xilinx 7-series
 make gate_sim        # simulate the synthesized netlist
 make waves           # re-render the figures above
-make mutants_icarus  # run the fast tests against 13 injected bugs (about 15 s)
+make mutants_icarus  # run the fast tests against 14 injected bugs (about 15 s)
 make fifo_flow_check # Verilator: FIFO overflow/underflow assertions pass on clean RTL, catch fifo_read_empty
 make eda             # collect the UVM files in build/eda for EDA Playground
 ```
@@ -99,7 +99,7 @@ Siemens Questa 2025.2 through EDA Playground: paste `build/eda/design.sv` and
 `+UVM_TESTNAME=<test>` (optionally `+TM_PS=<ps> +TS_PS=<ps>` for the clock
 periods). Tests: `test_smoke`, `test_reg_rw`, `test_strobes`, `test_error_addr`,
 `test_back_to_back`, `test_backpressure`, `test_reset_midflight`,
-`test_random_long`, `test_ratio_sweep` (every sequence at all 8 clock ratios).
+`test_random_long`, `test_overlap`, `test_ratio_sweep` (every sequence at all 8 clock ratios).
 
 ## Results
 All numbers are copied from the logs in [docs/results](docs/results).
@@ -111,9 +111,10 @@ All numbers are copied from the logs in [docs/results](docs/results).
 | Bridge test, 8 clock ratios | 201 checks per ratio, 0 errors |
 | UVM, Questa 2025.2, first testbench version (2026-12-11): 8 tests x 3 clock ratios (24 runs) | all pass, 37,005 scoreboard-checked transfers, 0 mismatches, 0 simulator errors |
 | UVM, Questa 2025.2, final testbench (2026-12-13): 9 tests, 28 runs with seeds 1-3 (1-4 for `test_ratio_sweep`) | all pass, 58,489 scoreboard-checked transfers, 0 mismatches, 0 simulator errors |
-| UVM `test_ratio_sweep` (all 8 clock ratios in one run), 4 seeds | 100% of every coverpoint and cross on each seed |
+| UVM with reads and writes overlapping (Verilator 5.054, 2026-12-14): `test_overlap` and `test_ratio_sweep` | pass, 0 mismatches; the sweep checked 6,744 transfers, 1,174 of them overlapped, 100% of every coverpoint and cross. **Not yet run on Questa** |
+| UVM `test_ratio_sweep` (all 8 clock ratios in one run), 4 seeds, Questa | 100% of every coverpoint and cross on each seed |
 | UVM `test_random_long` (10,000 transfers) and `test_reset_midflight`, one clock ratio, 3 seeds | 86.54% of the defined coverage points: the clock-ratio bins cannot be reached at a single ratio |
-| Bug injection, 13 bugs | all 13 detected by at least one test (12 by UVM, 12 by the fast Icarus tests); see below |
+| Bug injection, 14 bugs | all 14 detected by at least one test (13 by UVM, 12 by the fast Icarus tests); see below |
 | Synthesis (Yosys, generic gates) | 4309 cells, 1822 flip-flops, 0 latches |
 | Synthesis (iCE40 / Xilinx 7-series) | 2238 / 1982 cells; iCE40 uses 5 block RAMs |
 | Synthesized netlist, bridge test at 3 clock ratios | passes, same latency and stall counts as the RTL |
@@ -134,17 +135,19 @@ All numbers are copied from the logs in [docs/results](docs/results).
 ### Verification approach
 - **Unit and sweep tests (Icarus):** self-checking, no waveform inspection needed.
 - **UVM environment** (`tb/uvm`): constrained-random transactions, a driver that
-  keeps several transfers in flight, a passive monitor, a scoreboard with a
+  keeps several transfers in flight (reads and writes together in `test_overlap`), a passive monitor, a scoreboard with a
   register reference model, functional coverage, 10 SVA protocol properties
   checked on both sides of the bridge, and 7 more bound into the FIFOs and
   synchronizers (Gray pointer, 2-clock latency, no overflow or underflow, no write
   while full, no read while empty; the last 4 were added after the main Questa regression and
   checked in Verilator and in 3 Questa runs, see docs/verification.md). Reset is also applied while transfers are
   in flight.
-- **Bug injection** ([docs/mutation_results.md](docs/mutation_results.md)): 13
-  deliberate RTL bugs. 12 were caught by the UVM tests (mostly the scoreboard;
+- **Bug injection** ([docs/mutation_results.md](docs/mutation_results.md)): 14
+  deliberate RTL bugs. 13 were caught by the UVM tests (mostly the scoreboard;
   two only by a watchdog timeout; two by the bound Gray-pointer and
-  synchronizer-latency assertions) and 12 by the fast Icarus tests. One escapes
+  synchronizer-latency assertions; one, a read that returns write data while a
+  write is in progress, only by the overlapping read/write test) and 12 by the
+  fast Icarus tests. One escapes
   every UVM test: a FIFO read-while-empty bug that cannot be observed from
   outside the FIFO (the FIFO unit tests catch it, and so does the new `a_no_underflow`
   assertion when it runs in the FIFO unit test; no UVM stimulus ever reads an empty FIFO). Binary pointers instead of
@@ -160,8 +163,10 @@ All numbers are copied from the logs in [docs/results](docs/results).
 - UVM seeds: 3 seeds per test on Questa (4 for `test_ratio_sweep`). `test_smoke`, `test_reg_rw`,
   `test_strobes` and `test_error_addr` are mostly directed, so their transfer counts barely change with the seed.
 - Coverage reaches 100% only in `test_ratio_sweep`; the single-ratio tests stop at 36-87% by design.
-- The UVM driver finishes all writes before it starts reads (and the reverse),
-  so overlapping reads and writes are not exercised by the UVM tests.
+- Overlapping reads and writes in the UVM tests use different registers, so that
+  the expected data is exact; a read and a write to the same register in flight
+  together are not checked. The overlap-capable driver has run in Verilator only,
+  not yet on Questa.
 - UVM runs need a commercial simulator (Questa on EDA Playground was used), so
   CI cannot run them; the logs are in `docs/results/uvm_regression.log`.
 - The slave handles one write and one read at a time; a read and a write to the
