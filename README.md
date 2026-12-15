@@ -114,7 +114,7 @@ All numbers are copied from the logs in [docs/results](docs/results).
 | UVM, Questa 2025.2, driver with overlapping reads and writes (2026-12-14): 10 tests, 31 runs with seeds 1-3 (1-4 for `test_ratio_sweep`) | all pass, 64,487 scoreboard-checked transfers, 0 mismatches, 0 simulator errors |
 | UVM overlap, Questa: `test_overlap` seed 1 and `test_ratio_sweep` seed 1 | 150 of 171 and 1,176 of 6,753 transfers had a transfer of the other kind in flight; the sweep reached 100% of every coverpoint and cross |
 | UVM `test_ratio_sweep` (all 8 clock ratios in one run), 4 seeds, Questa | 100% of every coverpoint and cross on each seed |
-| UVM `test_random_long` (10,000 transfers) and `test_reset_midflight`, one clock ratio, 3 seeds | 86.54% of the defined coverage points: the clock-ratio bins cannot be reached at a single ratio |
+| UVM `test_random_long` (10,000 transfers) and `test_reset_midflight`, one clock ratio, 3 seeds | 81.67% of the defined coverage points (86.54% before the overlap coverage bins were added): the clock-ratio bins cannot be reached at a single ratio |
 | Bug injection, 14 bugs | all 14 detected by at least one test (13 by UVM, 12 by the fast Icarus tests); see below |
 | Synthesis (Yosys, generic gates) | 4309 cells, 1822 flip-flops, 0 latches |
 | Synthesis (iCE40 / Xilinx 7-series) | 2238 / 1982 cells; iCE40 uses 5 block RAMs |
