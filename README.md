@@ -26,10 +26,16 @@ flowchart LR
   subgraph SCLK["slave domain (s_clk)"]
     S["axil_regfile_slave<br/>16 x 32-bit registers"]
   end
-  M -- "AW, W, AR" --> F1 & F2 & F3
-  F1 & F2 & F3 --> S
-  S -- "B, R" --> F4 & F5
-  F4 & F5 --> M
+  M -- "AW" --> F1
+  M -- "W" --> F2
+  M -- "AR" --> F3
+  F1 --> S
+  F2 --> S
+  F3 --> S
+  S -- "B" --> F4
+  S -- "R" --> F5
+  F4 --> M
+  F5 --> M
 ```
 
 ## Features
