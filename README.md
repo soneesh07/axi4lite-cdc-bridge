@@ -10,6 +10,16 @@ Verilog/SystemVerilog tests (Icarus, Verilator), a UVM environment with SVA and
 functional coverage (Questa), a bug-injection study (14 bugs), and a Yosys
 synthesis run.
 
+## At a glance
+| | |
+|---|---|
+| Clock ratios | 8 (1:1 with phase offset, 2:1, 1:2, 5:3, 3:5, 10:1, 1:10, 100:101) |
+| UVM regression (Questa 2025.2) | 10 tests, 31 runs, 64,487 scoreboard-checked transfers, 0 mismatches |
+| Functional coverage | 100% of every coverpoint and cross in `test_ratio_sweep` |
+| SVA | 17 properties (10 protocol, 7 in the FIFOs and synchronizers) |
+| Bug injection | 14 bugs, all caught by at least one test (13 by UVM, 12 by the fast Icarus tests) |
+| Synthesis (Yosys, generic gates) | 4,309 cells, 0 latches; gate-level re-simulation passes |
+
 ```mermaid
 flowchart LR
   subgraph MCLK["master domain (m_clk)"]
@@ -115,9 +125,7 @@ All numbers are copied from the logs in [docs/results](docs/results).
 | Async FIFO, 8 clock ratios (1:1 with phase offset, 2:1, 1:2, 5:3, 3:5, 10:1, 1:10, 100:101) | 100,000 words per ratio, 0 mismatches, 0 Gray-pointer violations |
 | Slave directed test | 190 checks, 0 errors |
 | Bridge test, 8 clock ratios | 201 checks per ratio, 0 errors |
-| UVM, Questa 2025.2, first testbench version (2026-12-11): 8 tests x 3 clock ratios (24 runs) | all pass, 37,005 scoreboard-checked transfers, 0 mismatches, 0 simulator errors |
-| UVM, Questa 2025.2, final testbench (2026-12-13): 9 tests, 28 runs with seeds 1-3 (1-4 for `test_ratio_sweep`) | all pass, 58,489 scoreboard-checked transfers, 0 mismatches, 0 simulator errors |
-| UVM, Questa 2025.2, driver with overlapping reads and writes (2026-12-14): 10 tests, 31 runs with seeds 1-3 (1-4 for `test_ratio_sweep`) | all pass, 64,487 scoreboard-checked transfers, 0 mismatches, 0 simulator errors |
+| **UVM, Questa 2025.2, final regression (2026-12-14): 10 tests, 31 runs with seeds 1-3 (1-4 for `test_ratio_sweep`)** | **all pass, 64,487 scoreboard-checked transfers, 0 mismatches, 0 simulator errors** |
 | UVM overlap, Questa: `test_overlap` seed 1 and `test_ratio_sweep` seed 1 | 150 of 171 and 1,176 of 6,753 transfers had a transfer of the other kind in flight; the sweep reached 100% of every coverpoint and cross |
 | UVM `test_ratio_sweep` (all 8 clock ratios in one run), 4 seeds, Questa | 100% of every coverpoint and cross on each seed |
 | UVM `test_random_long` (10,000 transfers) and `test_reset_midflight`, one clock ratio, 3 seeds | 81.67% of the defined coverage points (86.54% before the overlap coverage bins were added): the clock-ratio bins cannot be reached at a single ratio |
@@ -125,6 +133,14 @@ All numbers are copied from the logs in [docs/results](docs/results).
 | Synthesis (Yosys, generic gates) | 4309 cells, 1822 flip-flops, 0 latches |
 | Synthesis (iCE40 / Xilinx 7-series) | 2238 / 1982 cells; iCE40 uses 5 block RAMs |
 | Synthesized netlist, bridge test at 3 clock ratios | passes, same latency and stall counts as the RTL |
+
+**UVM regression history** (earlier testbench versions, kept for traceability):
+
+| Date | Testbench version | Result |
+|---|---|---|
+| 2026-12-11 | First version: 8 tests x 3 clock ratios (24 runs) | all pass, 37,005 scoreboard-checked transfers, 0 mismatches, 0 simulator errors |
+| 2026-12-13 | Final testbench before the overlapping driver: 9 tests, 28 runs with seeds 1-3 (1-4 for `test_ratio_sweep`) | all pass, 58,489 scoreboard-checked transfers, 0 mismatches, 0 simulator errors |
+| 2026-12-14 | Driver with overlapping reads and writes: 10 tests, 31 runs with seeds 1-3 (1-4 for `test_ratio_sweep`) | all pass, 64,487 scoreboard-checked transfers, 0 mismatches, 0 simulator errors (the final regression above) |
 
 **Read latency through the bridge** (AR handshake to RVALID, in master clock cycles):
 
@@ -145,12 +161,12 @@ All numbers are copied from the logs in [docs/results](docs/results).
   keeps several transfers in flight (reads and writes together in `test_overlap`), a passive monitor, a scoreboard with a
   register reference model, functional coverage, 10 SVA protocol properties
   checked on both sides of the bridge, and 7 more bound into the FIFOs and
-  synchronizers (Gray pointer, 2-clock latency, no overflow or underflow, no write
+  synchronizers (17 SVA properties in total: Gray pointer, 2-clock latency, no overflow or underflow, no write
   while full, no read while empty; the last 4 were added after the main Questa regression and
   checked in Verilator and in 3 Questa runs, see docs/verification.md). Reset is also applied while transfers are
   in flight.
 - **Bug injection** ([docs/mutation_results.md](docs/mutation_results.md)): 14
-  deliberate RTL bugs. 13 were caught by the UVM tests (mostly the scoreboard;
+  deliberate RTL bugs. All 14 were detected by at least one test: 13 by the UVM tests (mostly the scoreboard;
   two only by a watchdog timeout; two by the bound Gray-pointer and
   synchronizer-latency assertions; one, a read that returns write data while a
   write is in progress, only by the overlapping read/write test) and 12 by the
